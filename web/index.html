@@ -248,19 +248,22 @@
   button.tool:hover { border-color: var(--muted); }
   .demo-left { min-width: 0; }
   .demo-left .legend { margin: 8px 0 6px; }
-  .scorebar {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 22px 0 8px; padding: 14px 0;
-    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 15px; font-variant-numeric: tabular-nums;
+  .scorebar { margin: 22px 0 8px; padding: 12px 0 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .meter { display: block; height: 8px; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .2s; }
+  .score-grid { display: grid; grid-template-columns: auto auto auto auto auto minmax(60px, 1fr); align-items: center; gap: 6px 28px; font-size: 15px; }
+  .score-grid .head { font-size: 13px; color: var(--muted); }
+  .score-grid .label, .score-grid .num { font-weight: 600; }
+  .score-grid .ok { color: var(--ok); font-weight: 600; }
+  .score-grid .bad { color: var(--bad); font-weight: 600; }
+  .scorebar .total { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 12px; }
+  .scorebar .total .f1 { font-family: var(--serif); font-size: 28px; font-weight: 600; line-height: 1; white-space: nowrap; }
+  .scorebar .total .meter { flex: 1 1 160px; }
+  .scorebar .ignored-note { margin: 8px 0 0; }
+  @media (max-width: 420px) {
+    .score-grid { grid-template-columns: repeat(5, auto); gap: 6px 14px; }
+    .score-grid .meter-cell, .score-grid .head:nth-child(6) { display: none; }
   }
-  .scorebar .f1 { font-family: var(--serif); font-size: 28px; font-weight: 600; line-height: 1; white-space: nowrap; }
-  .scorebar .meter { flex: 1 1 160px; height: 8px; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
-  .scorebar .meter span { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .2s; }
-  .scorebar .counts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 32px; margin: 0; }
-  .scorebar .counts dt { font-size: 13px; color: var(--muted); }
-  .scorebar .counts dd { margin: 0; font-size: 20px; font-weight: 600; }
-  .scorebar .counts dd.ok { color: var(--ok); }
-  .scorebar .counts dd.bad { color: var(--bad); }
-  .scorebar .counts dd.ign { color: var(--muted); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .legend .item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .legend .key { display: inline-block; width: 18px; height: 11px; border: 2px solid; }
@@ -392,8 +395,9 @@
       matched one-to-one to the hidden people, by how many boxes they share, so you never have to guess our IDs.
       Boxes of yours that pair with no ground-truth box are ignored: not everything on a page is annotated, so
       they are neither right nor wrong. Every paired box is correct or wrong (wrong ID), and every ground-truth
-      box is either found correctly or missed:
-      F1&nbsp;= 2 × correct / (2 × correct + wrong + missed).
+      box is either found correctly or missed. Faces and names are scored separately, each with
+      F1&nbsp;= 2 × correct / (2 × correct + wrong + missed), counting every box; the final score is the
+      average of the two.
     </p>
     <p>
       Try it. Drag on the scan to draw a box and drag a box to move it. Click a box or a table row to select it;
@@ -641,8 +645,25 @@
     var ignored = 0;
     preds.forEach(function (p, pi) { if (!gtOf.hasOwnProperty(pi)) { ignored++; rows.push({ pi: pi, status: 'ignored' }); } });
 
+    // Faces and names are scored separately; within a type every box counts (micro average).
+    // The final score is the macro average of the two F1 values.
+    var byType = {};
+    ['face', 'name'].forEach(function (t) {
+      var c = 0, w = 0, n = 0;
+      rows.forEach(function (r) {
+        if (r.gi == null || gt[r.gi].type !== t) return;
+        if (r.status === 'correct') c++; else if (r.status === 'wrong ID') w++;
+      });
+      gt.forEach(function (g) { if (g.type === t) n++; });
+      var m = n - c, d = 2 * c + w + m;
+      byType[t] = { correct: c, wrong: w, missed: m, total: n, f1: d ? 2 * c / d : 0 };
+    });
+    var types = Object.keys(byType).filter(function (t) { return byType[t].total > 0; });
+    var macro = types.length ? types.reduce(function (a, t) { return a + byType[t].f1; }, 0) / types.length : 0;
+
     var nP = pairs.length, nG = gt.length;
     return {
+      byType: byType, macro: macro,
       rows: rows, okPred: okPred, gtOf: gtOf, idMap: idMap, newIds: newIds, correct: correct, nPaired: nP, nPred: preds.length, nGt: nG, ignored: ignored,
       precision: nP ? correct / nP : 0, recall: nG ? correct / nG : 0, f1: (nP + nG) ? 2 * correct / (nP + nG) : 0
     };
@@ -829,25 +850,33 @@
       });
       document.getElementById('mapping').textContent = parts.length ? 'Your new IDs matched to hidden people: ' + parts.join(', ') + '.' : '';
 
-      // Score bar
+      // Score: F1 for faces and for names, then their macro average.
       var s = document.getElementById('score');
       s.innerHTML = '';
-      // Paired boxes = correct + wrong; ground-truth boxes = correct + missed; the rest of yours is ignored.
-      var wrong = res.nPaired - res.correct, missed = res.nGt - res.correct;
-      var counts = el('dl', 'counts');
-      [['Your boxes', res.nPred, ''], ['Ground-truth boxes', res.nGt, ''], ['Correct', res.correct, 'ok'],
-       ['Wrong', wrong, 'bad'], ['Missed', missed, 'bad'], ['Ignored', res.ignored, 'ign']].forEach(function (c) {
-        var d = el('div');
-        d.appendChild(el('dt', null, c[0]));
-        d.appendChild(el('dd', c[2], String(c[1])));
-        counts.appendChild(d);
+      function meter(v) {
+        var m = el('span', 'meter'), f = el('span');
+        f.style.width = (v * 100) + '%';
+        m.appendChild(f);
+        return m;
+      }
+      var t = el('div', 'score-grid');
+      ['', 'Correct', 'Wrong', 'Missed', 'F1', ''].forEach(function (h) { t.appendChild(el('span', 'head', h)); });
+      [['Faces', res.byType.face], ['Names', res.byType.name]].forEach(function (row) {
+        var v = row[1];
+        t.appendChild(el('span', 'label', row[0]));
+        t.appendChild(el('span', 'ok', String(v.correct)));
+        t.appendChild(el('span', 'bad', String(v.wrong)));
+        t.appendChild(el('span', 'bad', String(v.missed)));
+        t.appendChild(el('span', 'num', fmt(v.f1)));
+        var mc = el('span', 'meter-cell'); mc.appendChild(meter(v.f1)); t.appendChild(mc);
       });
-      s.appendChild(counts);
-      s.appendChild(el('span', 'f1', 'F1 = ' + fmt(res.f1)));
-      var meter = el('span', 'meter'), fill = el('span');
-      fill.style.width = (res.f1 * 100) + '%';
-      meter.appendChild(fill);
-      s.appendChild(meter);
+      s.appendChild(t);
+      var total = el('div', 'total');
+      total.appendChild(el('span', 'f1', 'F1 = ' + fmt(res.macro)));
+      total.appendChild(el('span', 'muted small', 'average of faces and names'));
+      total.appendChild(meter(res.macro));
+      s.appendChild(total);
+      if (res.ignored) s.appendChild(el('p', 'muted small ignored-note', res.ignored + (res.ignored === 1 ? ' box' : ' boxes') + ' of yours paired with nothing and ignored.'));
 
       if (!fromText) writeText();
       paint();
