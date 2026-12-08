@@ -177,12 +177,10 @@
   table.links th, table.links td { text-align: left; padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
   table.links tr:first-child th, table.links tr:first-child td { border-top: 1px solid var(--line); }
   table.links th { font-weight: 600; white-space: nowrap; }
-  table.links td:last-child { color: var(--muted); white-space: nowrap; padding-right: 0; }
   @media (max-width: 520px) {
-    table.links tr { display: grid; grid-template-columns: 1fr auto; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    table.links th, table.links td { display: block; padding: 0; border: 0 !important; }
+    table.links tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
     table.links tr:first-child { border-top: 1px solid var(--line); }
-    table.links th, table.links td { border: 0 !important; padding: 0; }
-    table.links td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
   }
 
   /* Scans with boxes drawn in HTML. Box colours sit on the paper of the scan, so they are the same in both themes. */
@@ -350,11 +348,11 @@
     <h2>Timeline</h2>
     <ol class="timeline">
       <li><time datetime="2026-12-11">11 Dec 2026</time><span>Competition website launch</span></li>
-      <li><time>TBA</time><span>Training data, reference database and baseline release</span></li>
-      <li><time>TBA</time><span>Test data release and evaluation site opening</span></li>
-      <li><time>TBA</time><span>Submission deadline</span></li>
+      <li><time datetime="2027-02-01">1 Feb 2027</time><span>Training data, reference database and baseline release</span></li>
+      <li><time datetime="2027-03-15">15 Mar 2027</time><span>Test data release and evaluation site opening</span></li>
+      <li><time datetime="2027-03-31">31 Mar 2027</time><span>Submission deadline</span></li>
     </ol>
-    <p class="muted small">Dates will be announced here.</p>
+    <p class="muted small">Dates may still change.</p>
   </section>
 
   <section id="data">
@@ -363,12 +361,10 @@
       <tr>
         <th><a href="#">Dataset</a></th>
         <td>Training data and reference database</td>
-        <td>TBA</td>
       </tr>
       <tr>
         <th><a href="#">Evaluation site</a></th>
         <td>Register, submit predictions and see scores</td>
-        <td>TBA</td>
       </tr>
     </table>
   </section>
