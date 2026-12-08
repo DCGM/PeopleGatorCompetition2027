@@ -28,6 +28,8 @@
     --t-punc: #847d72;
     --t-dir: #8a4b0f;
     --t-tree: #b3aa9a;
+    --ok: #137333;
+    --bad: #c5221f;
     --serif: "Source Serif 4", Georgia, serif;
     --sans: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -49,6 +51,8 @@
       --t-punc: #858075;
       --t-dir: #e0a35c;
       --t-tree: #4c515a;
+      --ok: #81c995;
+      --bad: #f28b82;
       color-scheme: dark;
     }
   }
@@ -67,6 +71,8 @@
     --t-punc: #858075;
     --t-dir: #e0a35c;
     --t-tree: #4c515a;
+    --ok: #81c995;
+    --bad: #f28b82;
     color-scheme: dark;
   }
 
@@ -133,12 +139,12 @@
   #timeline { padding-top: 48px; }
 
   figure { margin: 18px 0 8px; }
-  figure.slide img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 2px; background: #fff; }
 
   code { font: 14px/1.4 var(--mono); }
   p code, li code, td code { background: var(--code-bg); padding: 1px 4px; border-radius: 3px; }
-  pre { background: var(--code-bg); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 6px 0 18px; }
-  pre code { font-size: 13px; white-space: pre; color: var(--fg); }
+  /* All code blocks, including the editable file, share one font and line height. */
+  pre { background: var(--code-bg); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 6px 0 18px; font: 13px/1.45 var(--mono); }
+  pre code { font: inherit; white-space: pre; color: var(--fg); }
   .t-k { color: var(--t-key); }
   .t-s { color: var(--t-str); }
   .t-n { color: var(--t-num); }
@@ -177,6 +183,101 @@
     table.links tr:first-child { border-top: 1px solid var(--line); }
     table.links th, table.links td { border: 0 !important; padding: 0; }
     table.links td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  }
+
+  /* Scans with boxes drawn in HTML. Box colours sit on the paper of the scan, so they are the same in both themes. */
+  .stage { position: relative; line-height: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  .stage img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 2px; }
+  .box { position: absolute; border: 2px solid var(--c); line-height: 1; pointer-events: none; transition: opacity .15s; }
+  .box.dashed { border-style: dashed; }
+  .box .tag {
+    position: absolute; left: -2px; bottom: 100%; padding: 1px 4px; border-radius: 2px 2px 0 0;
+    background: var(--c); color: #fff; font: 600 11px/1.3 var(--sans); white-space: nowrap;
+  }
+  .box.gt { --c: #1f1f1f; border-width: 1.5px; }
+  .box.gt .tag { font-weight: 500; }
+  .stage.drawing { touch-action: none; cursor: crosshair; }
+  .stage:focus { outline: none; }
+  .box.pred { pointer-events: auto; cursor: pointer; }
+  .box.pred.selected { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); z-index: 2; }
+  .box.temp { --c: #1a73e8; border-style: dashed; }
+  .box.pred.ok { --c: #137333; }
+  .box.pred.bad { --c: #c5221f; }
+  .box.pred.ok, .box.pred.bad { border-style: dashed; border-width: 2.5px; }
+  .box.pred .tag { left: auto; right: -2.5px; top: 100%; bottom: auto; border-radius: 0 0 2px 2px; }
+  .stage.focus .box:not(.on) { opacity: .15; }
+
+  .task-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 18px; }
+  table.people { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.people th { text-align: left; font-weight: 600; color: var(--muted); padding: 0 8px 6px 0; border-bottom: 1px solid var(--line); }
+  table.people td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.people tr[data-id] { cursor: default; }
+  table.people tr[data-id]:hover td, table.people tr[data-id]:focus td { background: var(--code-bg); }
+  table.people tr[data-id]:focus { outline: none; }
+  table.people td.pid { width: 3.2em; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  table.people .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 2px solid var(--c); vertical-align: -1px; }
+  table.people .swatch.dashed { border-style: dashed; }
+  table.people .desc { display: block; color: var(--muted); font-size: 14px; }
+  table.people .absent { font-size: 13px; color: var(--muted); }
+  table.people tbody#people-hidden tr:first-child td { border-top: 2px solid var(--line); }
+  table.people .group td { font-size: 13px; color: var(--muted); padding-top: 12px; }
+
+  .demo-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .demo-grid .stage { max-width: 420px; }
+  .demo-side { min-width: 0; }
+  .code-edit { position: relative; margin: 6px 0 18px; }
+  .code-edit pre, .code-edit textarea {
+    margin: 0; padding: 14px 16px; font: 13px/1.45 var(--mono); white-space: pre; overflow: auto;
+    border: 0; border-radius: 6px; tab-size: 2;
+  }
+  .code-edit pre code { font: inherit; }
+  .code-edit textarea {
+    position: absolute; inset: 0; width: 100%; height: 100%; resize: none;
+    background: transparent; color: transparent; caret-color: var(--fg); -webkit-text-fill-color: transparent;
+  }
+  .code-edit textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .code-edit textarea::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .bad-text { color: var(--bad); margin-top: -10px; }
+  .bad-text:empty { display: none; }
+  .demo-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 18px 0 14px; }
+  button.tool {
+    font: inherit; font-size: 15px; color: var(--fg); background: var(--field);
+    border: 1px solid var(--line); border-radius: 4px; padding: 5px 12px; cursor: pointer;
+  }
+  button.tool:hover { border-color: var(--muted); }
+  .demo-left { min-width: 0; }
+  .demo-left .legend { margin: 8px 0 6px; }
+  .scorebar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 22px 0 8px; padding: 14px 0;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 15px; font-variant-numeric: tabular-nums;
+  }
+  .scorebar .f1 { font-family: var(--serif); font-size: 28px; font-weight: 600; line-height: 1; white-space: nowrap; }
+  .scorebar .meter { flex: 1 1 160px; height: 8px; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
+  .scorebar .meter span { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .2s; }
+  .scorebar .counts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 32px; margin: 0; }
+  .scorebar .counts dt { font-size: 13px; color: var(--muted); }
+  .scorebar .counts dd { margin: 0; font-size: 20px; font-weight: 600; }
+  .scorebar .counts dd.ok { color: var(--ok); }
+  .scorebar .counts dd.bad { color: var(--bad); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .legend .item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .legend .key { display: inline-block; width: 18px; height: 11px; border: 2px solid; }
+  .legend .key-gt { border-color: #1f1f1f; border-width: 1.5px; background: #f3ead8; }
+  .legend .key-ok { border-color: #137333; border-style: dashed; background: #f3ead8; }
+  .legend .key-bad { border-color: #c5221f; border-style: dashed; background: #f3ead8; }
+
+  .table-scroll { overflow-x: auto; margin-top: 0; }
+  table.results { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.results th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.results td { padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.results tr[data-uid] { cursor: pointer; }
+  table.results tr.selected td { background: var(--code-bg); }
+  table.results .ok { color: var(--ok); }
+  table.results .bad { color: var(--bad); }
+
+  @media (max-width: 760px) {
+    .task-grid, .demo-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .task-grid .stage { max-width: 420px; }
   }
 
   footer { margin-top: 72px; padding: 20px 0 40px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
@@ -260,22 +361,69 @@
 
   <section id="task">
     <h2>Task</h2>
-    <figure class="slide">
-      <a href="img/task.webp"><img src="img/task.webp" width="1920" height="1080"
-        alt="A scanned page with six portraits and printed names, plus an identity database of six Czech figures, gives the result: each face and name boxed with its database ID; Josef Mánes and Karel Havlíček are not in the database, so they get new IDs 7 and 8 (dashed boxes)."></a>
-    </figure>
+    <p>
+      One page from the data with its ground truth, and the identity database that comes with it. The database
+      also lists people who are not on this page. People 7 and 8 are on the page but not in the database: a
+      system has to discover them and give them IDs of its own. Point at a person to see their boxes.
+    </p>
+    <div class="task-grid">
+      <div class="stage" id="task-stage"><img src="img/scan.webp" width="720" height="1228" alt="The scanned page with a box around every face and every printed name, labelled with the person's ID."></div>
+      <div>
+        <table class="people" id="people">
+          <thead><tr><th>ID</th><th>Person</th></tr></thead>
+          <tbody id="people-db"></tbody>
+          <tbody id="people-hidden"></tbody>
+        </table>
+        <p class="muted small">Solid boxes: people in the database. Dashed boxes: people the system has to discover.</p>
+      </div>
+    </div>
   </section>
 
   <section id="evaluation">
     <h2>Evaluation protocol</h2>
     <p>
-      Predicted boxes are paired one-to-one with ground-truth boxes (Hungarian matching on IoU). A pair counts
-      only if its ID is right. Unpaired predictions and missed boxes count against you.
+      On each page, your boxes are paired one-to-one with the ground-truth boxes by Hungarian matching on IoU:
+      the pairing with the largest total IoU on the page wins. Boxes that do not overlap at all stay unpaired.
+      A pair counts only if its ID is right. For people missing from the database, your own IDs are first
+      matched one-to-one to the hidden people, by how many boxes they share, so you never have to guess our IDs.
+      Every box of yours is correct or wrong (wrong ID, or paired with nothing), and every ground-truth box is
+      either found correctly or missed:
+      F1&nbsp;= 2 × correct / (2 × correct + wrong + missed).
     </p>
-    <figure class="slide">
-      <a href="img/evaluation.webp"><img src="img/evaluation.webp" width="1920" height="1080" loading="lazy"
-        alt="The top of the portraits page with ground-truth boxes and predicted boxes, and a table: six boxes correct, one face with the wrong ID, one extra unpaired name box, and one missed face, giving F1 = 0.75."></a>
-    </figure>
+    <p>
+      Try it. Drag on the scan to draw a box and drag a box to move it. Click a box or a table row to select it;
+      the arrow keys move the selected box and Delete removes it. The predictions file under
+      Submission format follows your edits, and you can edit it there too.
+    </p>
+
+    <div class="demo-tools">
+      <button type="button" class="tool" id="demo-example">Example prediction</button>
+      <button type="button" class="tool" id="demo-perfect">Perfect prediction</button>
+      <button type="button" class="tool" id="demo-clear">Remove all boxes</button>
+    </div>
+
+    <div class="demo-grid">
+      <div class="demo-left">
+        <div class="stage" id="eval-stage" tabindex="-1"><img src="img/scan.webp" width="720" height="1228" alt="The scanned page with your predicted boxes and the ground-truth boxes."></div>
+        <p class="muted small legend">
+          <span class="item"><span class="key key-gt"></span>ground truth</span>
+          <span class="item"><span class="key key-ok"></span>counted</span>
+          <span class="item"><span class="key key-bad"></span>not counted</span>
+        </p>
+      </div>
+      <div class="demo-side">
+        <div class="table-scroll">
+          <table class="results" id="results">
+            <thead><tr><th>#</th><th>Box</th><th>True ID</th><th>Your ID</th><th>IoU</th><th>Counted</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="mapping"></p>
+      </div>
+    </div>
+
+    <div class="scorebar" id="score" aria-live="polite"></div>
+
   </section>
 
   <section id="format">
@@ -283,6 +431,30 @@
     <p>
       Both the data and your submission are plain zips with everything at the top level, no enclosing folder.
       Both <code>document_id</code> and <code>page_id</code> are UUIDs.
+    </p>
+
+    <h3>What you submit</h3>
+    <p>The submission uses the same structure as the test data, with one <code>document_id/page_id.jsonl</code> per page image.</p>
+<pre class="lang-tree"><code><span class="t-dir">6200de64-4366-4eca-9623-6b371e6f1db1</span><span class="t-tree">/</span>
+<span class="t-tree">├── </span><span class="t-file">843eb4b1-659f-40af-b52f-5161be3a3b14</span><span class="t-ext">.jsonl</span>
+<span class="t-tree">└── </span><span class="t-file">f0a9dedd-5232-45cb-9a12-0bfa0ba563cc</span><span class="t-ext">.jsonl</span>
+<span class="t-dir">70ff8bea-4cdb-468f-9992-9777d2fdb722</span><span class="t-tree">/</span>
+<span class="t-tree">└── </span><span class="t-file">caeabd4e-99f8-4d16-9e8b-a46f384001c0</span><span class="t-ext">.jsonl</span></code></pre>
+    <p>
+      Each line is one box around a face or a text mention of a person. This is the file for the demo page:
+      it shows the boxes currently in the evaluation demo, and you can edit it here too.
+    </p>
+    <p class="file"><label for="pred-input"><code>6200de64-4366-4eca-9623-6b371e6f1db1/843eb4b1-659f-40af-b52f-5161be3a3b14.jsonl</code></label></p>
+    <div class="code-edit">
+      <pre class="lang-json" aria-hidden="true"><code id="pred-highlight"></code></pre>
+      <textarea id="pred-input" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+    </div>
+    <p class="small bad-text" id="pred-errors" aria-live="polite"></p>
+    <p>
+      <code>id</code> is the person's <code>id</code> from <code>metadata.jsonl</code>. For a person who is not
+      in the metadata, use a new integer of your own, and the same one wherever that person appears again
+      (in the example, <code>101</code> for Josef Mánes). <code>top</code> and <code>left</code> are the
+      top-left corner of the box; all values are in pixels of the page image.
     </p>
 
     <h3>What you get</h3>
@@ -293,38 +465,20 @@
 <span class="t-tree">└── </span><span class="t-file">f0a9dedd-5232-45cb-9a12-0bfa0ba563cc</span><span class="t-ext">.jpg</span>
 <span class="t-dir">70ff8bea-4cdb-468f-9992-9777d2fdb722</span><span class="t-tree">/</span>
 <span class="t-tree">└── </span><span class="t-file">caeabd4e-99f8-4d16-9e8b-a46f384001c0</span><span class="t-ext">.jpg</span></code></pre>
-    <p class="file"><code>metadata.jsonl</code></p>
-<pre class="lang-json"><code><span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">1</span><span class="t-p">,</span> <span class="t-k">"name"</span><span class="t-p">:</span> <span class="t-s">"Jan Amos Komenský"</span><span class="t-p">,</span> <span class="t-k">"wikidata_id"</span><span class="t-p">:</span> <span class="t-s">"Q12735"</span><span class="t-p">,</span> <span class="t-k">"nlcr_aut"</span><span class="t-p">:</span> <span class="t-s">"jk01061444"</span><span class="t-p">,</span> <span class="t-k">"short_description"</span><span class="t-p">:</span> <span class="t-s">"Czech teacher and philosopher (1592–1670)"</span><span class="t-p">}</span>
-<span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">3</span><span class="t-p">,</span> <span class="t-k">"name"</span><span class="t-p">:</span> <span class="t-s">"Josef Jungmann"</span><span class="t-p">,</span> <span class="t-k">"wikidata_id"</span><span class="t-p">:</span> <span class="t-s">"Q508939"</span><span class="t-p">,</span> <span class="t-k">"nlcr_aut"</span><span class="t-p">:</span> <span class="t-s">"jk01052183"</span><span class="t-p">,</span> <span class="t-k">"short_description"</span><span class="t-p">:</span> <span class="t-s">"Czech linguist and poet (1773–1847)"</span><span class="t-p">}</span>
-<span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">4</span><span class="t-p">,</span> <span class="t-k">"name"</span><span class="t-p">:</span> <span class="t-s">"Jan Evangelista Purkyně"</span><span class="t-p">,</span> <span class="t-k">"wikidata_id"</span><span class="t-p">:</span> <span class="t-s">"Q159542"</span><span class="t-p">,</span> <span class="t-k">"nlcr_aut"</span><span class="t-p">:</span> <span class="t-s">"jk01101764"</span><span class="t-p">,</span> <span class="t-k">"short_description"</span><span class="t-p">:</span> <span class="t-s">"Czech physiologist (1787–1869)"</span><span class="t-p">}</span></code></pre>
+    <p class="file"><code>metadata.jsonl</code> for the page above</p>
+<pre class="lang-json"><code id="metadata-jsonl"></code></pre>
     <p class="muted small">
       <code>wikidata_id</code> is a Wikidata ID and <code>nlcr_aut</code> a National Library of the Czech Republic
       authority ID. Either can be <code>null</code>.
-    </p>
-
-    <h3>What you submit</h3>
-    <p>The same structure, with one <code>document_id/page_id.jsonl</code> per page.</p>
-<pre class="lang-tree"><code><span class="t-dir">6200de64-4366-4eca-9623-6b371e6f1db1</span><span class="t-tree">/</span>
-<span class="t-tree">├── </span><span class="t-file">843eb4b1-659f-40af-b52f-5161be3a3b14</span><span class="t-ext">.jsonl</span>
-<span class="t-tree">└── </span><span class="t-file">f0a9dedd-5232-45cb-9a12-0bfa0ba563cc</span><span class="t-ext">.jsonl</span>
-<span class="t-dir">70ff8bea-4cdb-468f-9992-9777d2fdb722</span><span class="t-tree">/</span>
-<span class="t-tree">└── </span><span class="t-file">caeabd4e-99f8-4d16-9e8b-a46f384001c0</span><span class="t-ext">.jsonl</span></code></pre>
-    <p>Each line is one box around a face or a text mention of a person.</p>
-    <p class="file"><code>6200de64-4366-4eca-9623-6b371e6f1db1/843eb4b1-659f-40af-b52f-5161be3a3b14.jsonl</code></p>
-<pre class="lang-json"><code><span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">1</span><span class="t-p">,</span> <span class="t-k">"top"</span><span class="t-p">:</span> <span class="t-n">212</span><span class="t-p">,</span> <span class="t-k">"left"</span><span class="t-p">:</span> <span class="t-n">262</span><span class="t-p">,</span> <span class="t-k">"height"</span><span class="t-p">:</span> <span class="t-n">380</span><span class="t-p">,</span> <span class="t-k">"width"</span><span class="t-p">:</span> <span class="t-n">236</span><span class="t-p">}</span>
-<span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">1</span><span class="t-p">,</span> <span class="t-k">"top"</span><span class="t-p">:</span> <span class="t-n">860</span><span class="t-p">,</span> <span class="t-k">"left"</span><span class="t-p">:</span> <span class="t-n">120</span><span class="t-p">,</span> <span class="t-k">"height"</span><span class="t-p">:</span> <span class="t-n">58</span><span class="t-p">,</span> <span class="t-k">"width"</span><span class="t-p">:</span> <span class="t-n">520</span><span class="t-p">}</span>
-<span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">7</span><span class="t-p">,</span> <span class="t-k">"top"</span><span class="t-p">:</span> <span class="t-n">1430</span><span class="t-p">,</span> <span class="t-k">"left"</span><span class="t-p">:</span> <span class="t-n">290</span><span class="t-p">,</span> <span class="t-k">"height"</span><span class="t-p">:</span> <span class="t-n">372</span><span class="t-p">,</span> <span class="t-k">"width"</span><span class="t-p">:</span> <span class="t-n">230</span><span class="t-p">}</span></code></pre>
-    <p>
-      <code>id</code> is the person's <code>id</code> from <code>metadata.jsonl</code>. For a person who is not
-      in the metadata, use a new integer of your own, and the same one wherever that person appears again
-      (here <code>7</code>). <code>top</code> and <code>left</code> are the top-left corner of the box; all values are
-      in pixels of the page image.
     </p>
   </section>
 
   <footer>
     <p>
-      Organizers: Marek Vaško, Martin Kišš and Michal Hradiš, Faculty of Information Technology,
+      Organizers: <a href="https://www.fit.vut.cz/person/ivasko/.en">Marek Vaško</a>,
+      <a href="https://www.fit.vut.cz/person/ikiss/.en">Martin Kišš</a> and
+      <a href="https://www.fit.vut.cz/person/ihradis/.en">Michal Hradiš</a>,
+      <a href="https://www.fit.vut.cz/.en">Faculty of Information Technology</a>,
       Brno University of Technology, Czech Republic.
     </p>
   </footer>
@@ -338,6 +492,450 @@
     root.dataset.theme = dark ? 'light' : 'dark';
     try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
   });
+
+  // ---------------------------------------------------------------------------
+  // Demo data: one real page, its identity database and its ground truth.
+  // Every box is in pixels of the original page image (1000 × 1706).
+  // ---------------------------------------------------------------------------
+  var PAGE = { width: 1000, height: 1706 };
+  var DATABASE = [
+    { id: 1, name: 'Jan Amos Komenský', wikidata_id: 'Q12735', nlcr_aut: 'jk01061444', short_description: 'Czech teacher and philosopher (1592–1670)', color: '#1a73e8' },
+    { id: 2, name: 'František Palacký', wikidata_id: 'Q159642', nlcr_aut: 'jk01091537', short_description: 'Czech historian (1798–1876)', color: '#80868b' },
+    { id: 3, name: 'Josef Jungmann', wikidata_id: 'Q508939', nlcr_aut: 'jk01052183', short_description: 'Czech linguist and poet (1773–1847)', color: '#e8710a' },
+    { id: 4, name: 'Jan Evangelista Purkyně', wikidata_id: 'Q159542', nlcr_aut: 'jk01101764', short_description: 'Czech physiologist (1787–1869)', color: '#137333' },
+    { id: 5, name: 'Bedřich Smetana', wikidata_id: 'Q48173', nlcr_aut: 'jk01120043', short_description: 'Czech composer (1824–1884)', color: '#80868b' },
+    { id: 6, name: 'Ján Kollár', wikidata_id: 'Q220550', nlcr_aut: 'jk01061359', short_description: 'Slovak poet writing in Czech (1793–1852)', color: '#9334e6' }
+  ];
+  var HIDDEN = [   // on the page, not in the database
+    { id: 7, name: 'Josef Mánes', short_description: 'Czech painter (1820–1871)', color: '#d93025' },
+    { id: 8, name: 'Karel Havlíček', short_description: 'Czech journalist (1821–1856)', color: '#007b83' }
+  ];
+  var GROUND_TRUTH = [
+    { type: 'face', id: 1, top: 77, left: 151, height: 282, width: 182 },
+    { type: 'name', id: 1, top: 516, left: 83, height: 55, width: 376 },
+    { type: 'face', id: 3, top: 118, left: 665, height: 260, width: 210 },
+    { type: 'name', id: 3, top: 519, left: 648, height: 53, width: 315 },
+    { type: 'face', id: 4, top: 656, left: 171, height: 256, width: 193 },
+    { type: 'name', id: 4, top: 1068, left: 114, height: 59, width: 326 },
+    { type: 'face', id: 6, top: 632, left: 681, height: 309, width: 225 },
+    { type: 'name', id: 6, top: 1063, left: 683, height: 57, width: 243 },
+    { type: 'face', id: 7, top: 1177, left: 168, height: 291, width: 206 },
+    { type: 'name', id: 7, top: 1630, left: 142, height: 53, width: 265 },
+    { type: 'face', id: 8, top: 1232, left: 724, height: 267, width: 190 },
+    { type: 'name', id: 8, top: 1624, left: 646, height: 57, width: 309 }
+  ];
+  // Example prediction: one wrong ID (5 for Jungmann's face), one extra name box,
+  // Kollár's face missed, and Havlíček split over two new IDs (102 and 103).
+  var EXAMPLE = [
+    { id: 1, top: 67, left: 163, height: 296, width: 190 },
+    { id: 1, top: 519, left: 77, height: 51, width: 386 },
+    { id: 5, top: 136, left: 651, height: 254, width: 220 },
+    { id: 3, top: 517, left: 652, height: 55, width: 307 },
+    { id: 3, top: 519, left: 798, height: 53, width: 200 },
+    { id: 4, top: 666, left: 179, height: 264, width: 187 },
+    { id: 4, top: 1070, left: 116, height: 57, width: 332 },
+    { id: 6, top: 1065, left: 679, height: 57, width: 251 },
+    { id: 101, top: 1183, left: 158, height: 283, width: 220 },
+    { id: 101, top: 1629, left: 147, height: 56, width: 259 },
+    { id: 102, top: 1220, left: 730, height: 277, width: 186 },
+    { id: 103, top: 1627, left: 643, height: 54, width: 318 }
+  ];
+
+  var DB_IDS = DATABASE.map(function (p) { return p.id; });
+  var PEOPLE = {};
+  DATABASE.concat(HIDDEN).forEach(function (p) { PEOPLE[p.id] = p; });
+  function isKnown(id) { return DB_IDS.indexOf(id) >= 0; }
+
+  // ---------------------------------------------------------------------------
+  // Metric
+  // ---------------------------------------------------------------------------
+  function iou(a, b) {
+    var x1 = Math.max(a.left, b.left), y1 = Math.max(a.top, b.top);
+    var x2 = Math.min(a.left + a.width, b.left + b.width), y2 = Math.min(a.top + a.height, b.top + b.height);
+    var inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+    var union = a.width * a.height + b.width * b.height - inter;
+    return union > 0 ? inter / union : 0;
+  }
+
+  // Hungarian algorithm (minimum cost), rows <= cols. Returns the column of each row.
+  function hungarian(cost) {
+    var n = cost.length, m = cost[0].length, INF = Infinity;
+    var u = new Array(n + 1).fill(0), v = new Array(m + 1).fill(0);
+    var p = new Array(m + 1).fill(0), way = new Array(m + 1).fill(0);
+    for (var i = 1; i <= n; i++) {
+      p[0] = i;
+      var j0 = 0, minv = new Array(m + 1).fill(INF), used = new Array(m + 1).fill(false);
+      do {
+        used[j0] = true;
+        var i0 = p[j0], delta = INF, j1 = 0;
+        for (var j = 1; j <= m; j++) {
+          if (used[j]) continue;
+          var cur = cost[i0 - 1][j - 1] - u[i0] - v[j];
+          if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+          if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+        }
+        for (j = 0; j <= m; j++) {
+          if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else { minv[j] -= delta; }
+        }
+        j0 = j1;
+      } while (p[j0] !== 0);
+      do { var jp = way[j0]; p[j0] = p[jp]; j0 = jp; } while (j0);
+    }
+    var res = new Array(n).fill(-1);
+    for (var c = 1; c <= m; c++) if (p[c]) res[p[c] - 1] = c - 1;
+    return res;
+  }
+
+  // One-to-one assignment maximising the total weight; pairs with weight 0 are dropped.
+  function maxAssign(w) {
+    var rows = w.length, cols = rows ? w[0].length : 0;
+    if (!rows || !cols) return [];
+    var flip = rows > cols;
+    var m = flip ? w[0].map(function (_, c) { return w.map(function (r) { return r[c]; }); }) : w;
+    var res = hungarian(m.map(function (r) { return r.map(function (x) { return -x; }); }));
+    var pairs = [];
+    res.forEach(function (c, r) {
+      if (c < 0) return;
+      var a = flip ? c : r, b = flip ? r : c;
+      if (w[a][b] > 0) pairs.push([a, b, w[a][b]]);
+    });
+    return pairs;
+  }
+
+  function evaluate(gt, preds) {
+    // 1. Pair boxes one-to-one so that the total IoU on the page is as large as possible.
+    //    Boxes that do not overlap at all (IoU 0) are never paired.
+    var w = gt.map(function (g) { return preds.map(function (p) { return iou(g, p); }); });
+    var pairs = maxAssign(w);
+    var predOf = {}, gtOf = {};
+    pairs.forEach(function (pr) { predOf[pr[0]] = pr[1]; gtOf[pr[1]] = pr[0]; });
+
+    // 2. Match the participant's new IDs to the hidden people by shared boxes.
+    var newIds = [], hiddenIds = [];
+    preds.forEach(function (p) { if (!isKnown(p.id) && newIds.indexOf(p.id) < 0) newIds.push(p.id); });
+    gt.forEach(function (g) { if (!isKnown(g.id) && hiddenIds.indexOf(g.id) < 0) hiddenIds.push(g.id); });
+    var shared = newIds.map(function (n) {
+      return hiddenIds.map(function (h) {
+        return pairs.filter(function (pr) { return preds[pr[1]].id === n && gt[pr[0]].id === h; }).length;
+      });
+    });
+    var idMap = {};
+    maxAssign(shared).forEach(function (pr) { idMap[newIds[pr[0]]] = hiddenIds[pr[1]]; });
+
+    // 3. A pair counts when its (mapped) ID is the true one.
+    function resolved(id) { return isKnown(id) ? id : (idMap.hasOwnProperty(id) ? idMap[id] : null); }
+    var rows = [], correct = 0, okPred = {};
+    gt.forEach(function (g, gi) {
+      if (!predOf.hasOwnProperty(gi)) { rows.push({ gi: gi, status: 'missed' }); return; }
+      var pi = predOf[gi], ok = resolved(preds[pi].id) === g.id;
+      if (ok) { correct++; okPred[pi] = true; }
+      rows.push({ gi: gi, pi: pi, iou: w[gi][pi], status: ok ? 'correct' : 'wrong ID' });
+    });
+    preds.forEach(function (p, pi) { if (!gtOf.hasOwnProperty(pi)) rows.push({ pi: pi, status: 'extra' }); });
+
+    var nP = preds.length, nG = gt.length;
+    return {
+      rows: rows, okPred: okPred, idMap: idMap, newIds: newIds, correct: correct, nPred: nP, nGt: nG,
+      precision: nP ? correct / nP : 0, recall: nG ? correct / nG : 0, f1: (nP + nG) ? 2 * correct / (nP + nG) : 0
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Drawing helpers
+  // ---------------------------------------------------------------------------
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function boxEl(b, cls, color, label) {
+    var e = el('div', 'box ' + cls);
+    e.style.left = (b.left / PAGE.width * 100) + '%';
+    e.style.top = (b.top / PAGE.height * 100) + '%';
+    e.style.width = (b.width / PAGE.width * 100) + '%';
+    e.style.height = (b.height / PAGE.height * 100) + '%';
+    if (color) e.style.setProperty('--c', color);
+    if (label != null) e.appendChild(el('span', 'tag', label));
+    return e;
+  }
+  function clearBoxes(stage) { stage.querySelectorAll('.box').forEach(function (b) { b.remove(); }); }
+  function fmt(x) { return x.toFixed(2); }
+
+  // JSON Lines with the same colours as the static code blocks.
+  function jsonl(objs, keys) {
+    return objs.map(function (o) {
+      return '<span class="t-p">{</span>' + keys.map(function (k) {
+        var v = o[k], val;
+        if (v === null) val = '<span class="t-l">null</span>';
+        else if (typeof v === 'number') val = '<span class="t-n">' + v + '</span>';
+        else val = '<span class="t-s">' + JSON.stringify(v).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>';
+        return '<span class="t-k">"' + k + '"</span><span class="t-p">:</span> ' + val;
+      }).join('<span class="t-p">,</span> ') + '<span class="t-p">}</span>';
+    }).join('\n');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Task: ground truth on the scan and the identity database
+  // ---------------------------------------------------------------------------
+  (function () {
+    var stage = document.getElementById('task-stage');
+    GROUND_TRUTH.forEach(function (g) {
+      var b = boxEl(g, (isKnown(g.id) ? '' : 'dashed'), PEOPLE[g.id].color, g.id);
+      b.dataset.id = g.id;
+      stage.appendChild(b);
+    });
+    var onPage = GROUND_TRUTH.map(function (g) { return g.id; });
+
+    function row(p, hidden) {
+      var tr = el('tr');
+      tr.dataset.id = p.id;
+      tr.tabIndex = 0;
+      var idc = el('td', 'pid');
+      var sw = el('span', 'swatch' + (hidden ? ' dashed' : ''));
+      sw.style.setProperty('--c', p.color);
+      idc.appendChild(sw);
+      idc.appendChild(document.createTextNode(p.id));
+      var who = el('td');
+      who.appendChild(document.createTextNode(p.name + ' '));
+      if (onPage.indexOf(p.id) < 0) who.appendChild(el('span', 'absent', '(not on this page)'));
+      who.appendChild(el('span', 'desc', p.short_description));
+      tr.appendChild(idc); tr.appendChild(who);
+      return tr;
+    }
+    var db = document.getElementById('people-db'), hid = document.getElementById('people-hidden');
+    DATABASE.forEach(function (p) { db.appendChild(row(p, false)); });
+    var g = el('tr', 'group'); var gc = el('td', null, 'Not in the database; you get no ID for them'); gc.colSpan = 2; g.appendChild(gc);
+    hid.appendChild(g);
+    HIDDEN.forEach(function (p) { hid.appendChild(row(p, true)); });
+
+    function focusOn(id) {
+      stage.classList.toggle('focus', id != null);
+      stage.querySelectorAll('.box').forEach(function (b) { b.classList.toggle('on', String(b.dataset.id) === String(id)); });
+    }
+    document.querySelectorAll('#people tr[data-id]').forEach(function (tr) {
+      tr.addEventListener('mouseenter', function () { focusOn(tr.dataset.id); });
+      tr.addEventListener('mouseleave', function () { focusOn(null); });
+      tr.addEventListener('focus', function () { focusOn(tr.dataset.id); });
+      tr.addEventListener('blur', function () { focusOn(null); });
+    });
+
+    document.getElementById('metadata-jsonl').innerHTML =
+      jsonl(DATABASE, ['id', 'name', 'wikidata_id', 'nlcr_aut', 'short_description']);
+  })();
+
+  // ---------------------------------------------------------------------------
+  // Evaluation demo. Boxes can be edited on the scan or in the predictions file;
+  // both stay in sync, and the table and the score follow.
+  // ---------------------------------------------------------------------------
+  (function () {
+    var stage = document.getElementById('eval-stage');
+    var input = document.getElementById('pred-input');
+    var KEYS = ['id', 'top', 'left', 'height', 'width'];
+    var preds = [], selected = null, uidSeq = 0, drag = null, temp = null;
+
+    function withUid(p) { return { uid: ++uidSeq, id: p.id, top: p.top, left: p.left, height: p.height, width: p.width }; }
+    function byUid(uid) { for (var i = 0; i < preds.length; i++) if (preds[i].uid === uid) return preds[i]; return null; }
+    function nextNewId() {
+      var m = 100;
+      preds.forEach(function (p) { if (!isKnown(p.id)) m = Math.max(m, p.id); });
+      return m + 1;
+    }
+    function line(p) { return JSON.stringify(p, KEYS).replace(/,"/g, ', "').replace(/":/g, '": '); }
+    function load(list) { preds = list.map(withUid); selected = null; update(); }
+
+    // The predictions file: written from the boxes, or parsed into boxes while the user types in it.
+    var hl = document.getElementById('pred-highlight');
+    // Colour the file as typed, character for character, so the caret lines up with the colours.
+    function paint() {
+      var esc = function (t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+      hl.innerHTML = input.value.split('\n').map(function (l) {
+        return l.replace(/("(?:[^"\\]|\\.)*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)|\b(null|true|false)\b|([{}\[\],:])|([^"\d{}\[\],:\s-]+|-)/g,
+          function (m, str, colon, num, lit, punc, other) {
+            if (str) return '<span class="t-' + (colon ? 'k' : 's') + '">' + esc(str) + '</span>' + (colon ? '<span class="t-p">' + esc(colon) + '</span>' : '');
+            if (num) return '<span class="t-n">' + num + '</span>';
+            if (lit) return '<span class="t-l">' + lit + '</span>';
+            if (punc) return '<span class="t-p">' + punc + '</span>';
+            return esc(m);
+          });
+      }).join('\n') + '\n';
+    }
+    function writeText() {
+      input.value = preds.map(line).join('\n');
+      document.getElementById('pred-errors').textContent = '';
+    }
+    function readText() {
+      var list = [], errors = [];
+      input.value.split('\n').forEach(function (l, i) {
+        if (!l.trim()) return;
+        var o;
+        try { o = JSON.parse(l); } catch (e) { errors.push('Line ' + (i + 1) + ': not valid JSON.'); return; }
+        var bad = KEYS.filter(function (k) { return !o || typeof o[k] !== 'number' || !isFinite(o[k]); });
+        if (bad.length) { errors.push('Line ' + (i + 1) + ': needs a number for ' + bad.join(', ') + '.'); return; }
+        if (o.width <= 0 || o.height <= 0) { errors.push('Line ' + (i + 1) + ': width and height must be positive.'); return; }
+        list.push(o);
+      });
+      document.getElementById('pred-errors').textContent = errors.join(' ');
+      preds = list.map(withUid);
+      selected = null;
+      update(true);
+    }
+
+    function update(fromText) {
+      var res = evaluate(GROUND_TRUTH, preds);
+
+      clearBoxes(stage);
+      GROUND_TRUTH.forEach(function (g, gi) { stage.appendChild(boxEl(g, 'gt', null, gi + 1)); });
+      preds.forEach(function (p, pi) {
+        var b = boxEl(p, 'pred ' + (res.okPred[pi] ? 'ok' : 'bad') + (p.uid === selected ? ' selected' : ''), null, p.id);
+        b.dataset.uid = p.uid;
+        stage.appendChild(b);
+      });
+      if (temp) stage.appendChild(boxEl(temp, 'temp'));
+
+      // Table
+      var tb = document.querySelector('#results tbody');
+      tb.innerHTML = '';
+      res.rows.forEach(function (r) {
+        var tr = el('tr');
+        var g = r.gi != null ? GROUND_TRUTH[r.gi] : null, p = r.pi != null ? preds[r.pi] : null;
+        var yours = '–';
+        if (p) {
+          yours = String(p.id);
+          if (!isKnown(p.id)) yours += res.idMap.hasOwnProperty(p.id) ? ' → ' + res.idMap[p.id] : ' → none';
+        }
+        [g ? r.gi + 1 : '–', g ? g.type : 'your box', g ? g.id : '–', yours, r.iou != null ? fmt(r.iou) : '–'].forEach(function (t) {
+          tr.appendChild(el('td', null, String(t)));
+        });
+        var ok = r.status === 'correct';
+        tr.appendChild(el('td', ok ? 'ok' : 'bad', (ok ? '✓ ' : '✗ ') + r.status));
+        if (p) {
+          tr.dataset.uid = p.uid;
+          if (p.uid === selected) tr.classList.add('selected');
+          tr.addEventListener('click', function () { selected = p.uid; stage.focus({ preventScroll: true }); update(); });
+        }
+        tb.appendChild(tr);
+      });
+      var parts = res.newIds.map(function (id) {
+        return res.idMap.hasOwnProperty(id) ? id + ' → ' + res.idMap[id] + ' (' + PEOPLE[res.idMap[id]].name + ')' : id + ' → none';
+      });
+      document.getElementById('mapping').textContent = parts.length ? 'Your new IDs matched to hidden people: ' + parts.join(', ') + '.' : '';
+
+      // Score bar
+      var s = document.getElementById('score');
+      s.innerHTML = '';
+      // Your boxes = correct + wrong; ground-truth boxes = correct + missed.
+      var wrong = res.nPred - res.correct, missed = res.nGt - res.correct;
+      var counts = el('dl', 'counts');
+      [['Your boxes', res.nPred, ''], ['Ground-truth boxes', res.nGt, ''], ['Correct', res.correct, 'ok'],
+       ['Wrong', wrong, 'bad'], ['Missed', missed, 'bad']].forEach(function (c) {
+        var d = el('div');
+        d.appendChild(el('dt', null, c[0]));
+        d.appendChild(el('dd', c[2], String(c[1])));
+        counts.appendChild(d);
+      });
+      s.appendChild(counts);
+      s.appendChild(el('span', 'f1', 'F1 = ' + fmt(res.f1)));
+      var meter = el('span', 'meter'), fill = el('span');
+      fill.style.width = (res.f1 * 100) + '%';
+      meter.appendChild(fill);
+      s.appendChild(meter);
+
+      if (!fromText) writeText();
+      paint();
+    }
+
+    function removeSelected() {
+      preds = preds.filter(function (p) { return p.uid !== selected; });
+      selected = null;
+      update();
+    }
+
+    // Pointer: draw, select, move.
+    function toPage(e) {
+      var r = stage.getBoundingClientRect();
+      return {
+        x: Math.min(PAGE.width, Math.max(0, (e.clientX - r.left) / r.width * PAGE.width)),
+        y: Math.min(PAGE.height, Math.max(0, (e.clientY - r.top) / r.height * PAGE.height))
+      };
+    }
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      var hit = e.target.closest('.box.pred'), pt = toPage(e);
+      stage.focus({ preventScroll: true });   // so Delete and the arrow keys act on the scan, not on a button or the file
+      if (hit) {
+        selected = parseInt(hit.dataset.uid, 10);
+        var p = byUid(selected);
+        drag = { mode: 'move', start: pt, orig: { top: p.top, left: p.left } };
+        stage.setPointerCapture(e.pointerId);
+        update();
+        e.preventDefault();
+        return;
+      }
+      drag = { mode: 'draw', start: pt };
+      stage.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var pt = toPage(e);
+      if (drag.mode === 'draw') {
+        temp = {
+          left: Math.round(Math.min(pt.x, drag.start.x)), top: Math.round(Math.min(pt.y, drag.start.y)),
+          width: Math.round(Math.abs(pt.x - drag.start.x)), height: Math.round(Math.abs(pt.y - drag.start.y))
+        };
+        stage.querySelectorAll('.box.temp').forEach(function (b) { b.remove(); });
+        stage.appendChild(boxEl(temp, 'temp'));
+      } else {
+        var p = byUid(selected);
+        p.left = Math.round(Math.min(PAGE.width - p.width, Math.max(0, drag.orig.left + pt.x - drag.start.x)));
+        p.top = Math.round(Math.min(PAGE.height - p.height, Math.max(0, drag.orig.top + pt.y - drag.start.y)));
+        update();
+      }
+    });
+    function endDrag() {
+      if (!drag) return;
+      if (drag.mode === 'draw' && temp && temp.width >= 12 && temp.height >= 12) {
+        var p = withUid({ id: nextNewId(), top: temp.top, left: temp.left, height: temp.height, width: temp.width });
+        preds.push(p);
+        selected = p.uid;
+      }
+      drag = null; temp = null;
+      update();
+    }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    // Keyboard: arrows move the selected box (Shift for bigger steps), Delete removes it, Escape deselects.
+    document.addEventListener('keydown', function (e) {
+      if (selected == null) return;
+      var t = e.target.tagName;
+      if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
+      var p = byUid(selected); if (!p) return;
+      var step = e.shiftKey ? 25 : 5, moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (moves[e.key]) {
+        e.preventDefault();
+        p.left = Math.min(PAGE.width - p.width, Math.max(0, p.left + moves[e.key][0]));
+        p.top = Math.min(PAGE.height - p.height, Math.max(0, p.top + moves[e.key][1]));
+        update();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault(); removeSelected();
+      } else if (e.key === 'Escape') {
+        selected = null; update();
+      }
+    });
+
+    stage.classList.add('drawing');
+    input.addEventListener('input', readText);
+    document.getElementById('demo-example').addEventListener('click', function () { load(EXAMPLE); });
+    document.getElementById('demo-clear').addEventListener('click', function () { load([]); });
+    document.getElementById('demo-perfect').addEventListener('click', function () {
+      load(GROUND_TRUTH.map(function (g) { return { id: isKnown(g.id) ? g.id : 100 + g.id - 6, top: g.top, left: g.left, height: g.height, width: g.width }; }));
+    });
+    input.addEventListener('scroll', function () { hl.parentElement.scrollTop = input.scrollTop; hl.parentElement.scrollLeft = input.scrollLeft; });
+
+    load(EXAMPLE);
+  })();
 
   // Underline the menu item of the section in view.
   if ('IntersectionObserver' in window) {
