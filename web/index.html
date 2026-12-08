@@ -120,7 +120,6 @@
 
   /* Header: title and a real page from the data. */
   header.intro { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; padding-top: 56px; padding-bottom: 24px; }
-  header.intro .where { font-size: 15px; color: var(--muted); margin: 0 0 12px; }
   header.intro h1 { font-size: clamp(32px, 5vw, 46px); margin: 0 0 20px; font-weight: 700; letter-spacing: -.01em; }
   header.intro p.lead { font-size: 19px; }
   header.intro figure { margin: 6px 0 0; }
@@ -131,7 +130,7 @@
   }
 
   section { padding-top: 56px; scroll-margin-top: 60px; }
-  #timeline { padding-top: 40px; }
+  #timeline { padding-top: 48px; }
 
   figure { margin: 18px 0 8px; }
   figure.slide img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 2px; background: #fff; }
@@ -164,8 +163,6 @@
     top: calc(var(--row) / 2); bottom: calc(var(--row) / -2);
   }
   .timeline li:last-child::after { display: none; }
-  .timeline li.deadline::before { background: var(--accent); }
-  .timeline li.deadline span { font-weight: 600; }
   .timeline time { font-variant-numeric: tabular-nums; color: var(--muted); }
   @media (max-width: 520px) { .timeline li { grid-template-columns: 1fr; } }
 
@@ -182,19 +179,6 @@
     table.links td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
   }
 
-  /* Contact */
-  form.contact { display: grid; gap: 14px; max-width: 560px; margin-top: 8px; }
-  form.contact label { display: grid; gap: 4px; font-size: 15px; font-weight: 500; }
-  form.contact input, form.contact textarea {
-    font: inherit; color: var(--fg); background: var(--field);
-    border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; width: 100%;
-  }
-  form.contact input:focus, form.contact textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
-  form.contact button {
-    justify-self: start; font: inherit; font-weight: 600; color: var(--bg); background: var(--accent);
-    border: 0; border-radius: 4px; padding: 9px 22px; cursor: pointer;
-  }
-
   footer { margin-top: 72px; padding: 20px 0 40px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
   footer p { margin: 0; }
 </style>
@@ -205,11 +189,10 @@
   <div class="bar">
     <nav aria-label="Sections">
       <a href="#timeline">Timeline</a>
-      <a href="#contact">Contact</a>
-      <a href="#introduction">Introduction</a>
+      <a href="#data">Data &amp; evaluation</a>
+      <a href="#task">Task</a>
       <a href="#evaluation">Evaluation protocol</a>
       <a href="#format">Submission format</a>
-      <a href="#data">Data &amp; evaluation</a>
     </nav>
     <a class="icon-btn" href="https://github.com/DCGM/PeopleGatorCompetition2027" aria-label="GitHub repository" title="GitHub repository">
       <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.76.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -225,11 +208,21 @@
 
   <header class="intro">
     <div>
-      <p class="where">ICDAR 2027 competition · PeopleGatorCompetition2027</p>
       <h1>Competition on Person Identity Discovery in Historical Documents</h1>
       <p class="lead">
         Find every face and every printed name in scanned Czech and English documents published no later than 1915,
         and say who each person is.
+      </p>
+      <p>
+        You get the scans and a database of known people. For every face and every name, return a box and an ID:
+        the person's database ID, or, if they are not in the database, a new ID of your own that you reuse
+        wherever that person appears again.
+      </p>
+      <p>
+        Questions? Write to
+        <a href="mailto:ivasko@fit.vutbr.cz?subject=%5BPeopleGatorCompetition2027%5D%20">ivasko@fit.vutbr.cz</a>
+        and start the subject with <code>[PeopleGatorCompetition2027]</code>, otherwise your email may be missed
+        or end up in spam.
       </p>
     </div>
     <figure>
@@ -237,43 +230,36 @@
     </figure>
   </header>
 
+
   <section id="timeline">
     <h2>Timeline</h2>
     <ol class="timeline">
       <li><time datetime="2026-12-11">11 Dec 2026</time><span>Competition website launch</span></li>
       <li><time>TBA</time><span>Training data, reference database and baseline release</span></li>
       <li><time>TBA</time><span>Test data release and evaluation site opening</span></li>
-      <li class="deadline"><time>TBA</time><span>Submission deadline</span></li>
+      <li><time>TBA</time><span>Submission deadline</span></li>
     </ol>
     <p class="muted small">Dates will be announced here.</p>
   </section>
 
-  <section id="contact">
-    <h2>Contact</h2>
-    <p>
-      Questions about the data, the task or taking part? Write to
-      <a id="contact-address" href="mailto:ivasko@fit.vutbr.cz">ivasko@fit.vutbr.cz</a>.
-      Start the subject with <code>[PeopleGatorCompetition2027]</code>, otherwise your email may be missed or
-      end up in spam.
-    </p>
-    <p>
-      The form below only prepares the email: it opens your email app with the subject (prefix included) and
-      message filled in, and you send it from there.
-    </p>
-    <form class="contact" id="contact-form">
-      <label>Subject <input name="subject" required></label>
-      <label>Message <textarea name="message" rows="6" required></textarea></label>
-      <button type="submit">Open in email app</button>
-    </form>
+  <section id="data">
+    <h2>Data &amp; evaluation</h2>
+    <table class="links">
+      <tr>
+        <th><a href="#">Dataset</a></th>
+        <td>Training data and reference database</td>
+        <td>TBA</td>
+      </tr>
+      <tr>
+        <th><a href="#">Evaluation site</a></th>
+        <td>Register, submit predictions and see scores</td>
+        <td>TBA</td>
+      </tr>
+    </table>
   </section>
 
-  <section id="introduction">
-    <h2>Introduction</h2>
-    <p>
-      You get a scan and an identity database. For every face and every printed name, return a box and an ID.
-      If the person is in the database, use their database ID. If they are not, give them a new ID of your own,
-      and use that same ID wherever the person appears again.
-    </p>
+  <section id="task">
+    <h2>Task</h2>
     <figure class="slide">
       <a href="img/task.webp"><img src="img/task.webp" width="1920" height="1080"
         alt="A scanned page with six portraits and printed names, plus an identity database of six Czech figures, gives the result: each face and name boxed with its database ID; Josef Mánes and Karel Havlíček are not in the database, so they get new IDs 7 and 8 (dashed boxes)."></a>
@@ -336,22 +322,6 @@
     </p>
   </section>
 
-  <section id="data">
-    <h2>Data &amp; evaluation</h2>
-    <table class="links">
-      <tr>
-        <th><a href="#">Dataset</a></th>
-        <td>Training data and reference database</td>
-        <td>TBA</td>
-      </tr>
-      <tr>
-        <th><a href="#">Evaluation site</a></th>
-        <td>Register, submit predictions and see scores</td>
-        <td>TBA</td>
-      </tr>
-    </table>
-  </section>
-
   <footer>
     <p>
       Organizers: Marek Vaško, Martin Kišš and Michal Hradiš, Faculty of Information Technology,
@@ -361,15 +331,6 @@
 </main>
 
 <script>
-  document.getElementById('contact-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var f = e.target, to = document.getElementById('contact-address').textContent;
-    var body = f.message.value;
-    var subject = '[PeopleGatorCompetition2027] ' + f.subject.value.trim();
-    location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(subject) +
-      '&body=' + encodeURIComponent(body);
-  });
-
   document.getElementById('theme-toggle').addEventListener('click', function () {
     var root = document.documentElement;
     var dark = root.dataset.theme ? root.dataset.theme === 'dark'
