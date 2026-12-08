@@ -398,8 +398,9 @@
   <section id="evaluation">
     <h2>Evaluation protocol</h2>
     <p>
-      On each page, your boxes are paired one-to-one with the ground-truth boxes by Hungarian matching on IoU:
-      the pairing with the largest total IoU on the page wins. Boxes that do not overlap at all stay unpaired.
+      On each page, your boxes are paired one-to-one with the ground-truth boxes. Two boxes can only be paired
+      if their IoU is at least 0.5; among those candidates, Hungarian matching picks the pairing with the
+      largest total IoU on the page.
       A pair counts only if its ID is right. For people missing from the database, your own IDs are first
       matched one-to-one to the hidden people, by how many boxes they share, so you never have to guess our IDs.
       Boxes of yours that pair with no ground-truth box are ignored: not everything on a page is annotated, so
@@ -561,6 +562,8 @@
     { id: 103, top: 1627, left: 643, height: 54, width: 318 }
   ];
 
+  var IOU_THRESHOLD = 0.5;
+
   var DB_IDS = DATABASE.map(function (p) { return p.id; });
   var PEOPLE = {};
   DATABASE.concat(HIDDEN).forEach(function (p) { PEOPLE[p.id] = p; });
@@ -623,9 +626,9 @@
   }
 
   function evaluate(gt, preds) {
-    // 1. Pair boxes one-to-one so that the total IoU on the page is as large as possible.
-    //    Boxes that do not overlap at all (IoU 0) are never paired.
-    var w = gt.map(function (g) { return preds.map(function (p) { return iou(g, p); }); });
+    // 1. Only pairs with IoU >= IOU_THRESHOLD may be matched; among those, pair boxes one-to-one
+    //    so that the total IoU on the page is as large as possible.
+    var w = gt.map(function (g) { return preds.map(function (p) { var o = iou(g, p); return o >= IOU_THRESHOLD ? o : 0; }); });
     var pairs = maxAssign(w);
     var predOf = {}, gtOf = {};
     pairs.forEach(function (pr) { predOf[pr[0]] = pr[1]; gtOf[pr[1]] = pr[0]; });
