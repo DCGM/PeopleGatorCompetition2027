@@ -1,24 +1,402 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ICDAR 2027 Competition on Person Identity Discovery in Historical Documents</title>
-    <style>
-        body {
-            background: #101827;
-            color: white;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 80px 20px;
-        }
-        a {
-            color: white;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PeopleGatorCompetition2027</title>
+<meta name="description" content="ICDAR 2027 Competition on Person Identity Discovery in Historical Documents">
+<script>
+  try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  /* Design rules: see design-antipatterns.md in the repository. */
+  :root {
+    --bg: #f7f4ee;
+    --fg: #22201c;
+    --muted: #645f56;
+    --line: #dcd5c8;
+    --accent: #8a4b0f;
+    --code-bg: #efeae1;
+    --field: #fffdf9;
+    --t-key: #2457a0;
+    --t-str: #2f6b2a;
+    --t-num: #a24e06;
+    --t-lit: #7d3a9e;
+    --t-punc: #847d72;
+    --t-dir: #8a4b0f;
+    --t-tree: #b3aa9a;
+    --serif: "Source Serif 4", Georgia, serif;
+    --sans: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16150f;
+      --fg: #e9e4da;
+      --muted: #a39d92;
+      --line: #36332b;
+      --accent: #e0a35c;
+      --code-bg: #1f1d17;
+      --field: #1b1a14;
+      --t-key: #8fb4f0;
+      --t-str: #a3cf96;
+      --t-num: #eab06c;
+      --t-lit: #d2a8f5;
+      --t-punc: #858075;
+      --t-dir: #e0a35c;
+      --t-tree: #4f4b42;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16150f;
+    --fg: #e9e4da;
+    --muted: #a39d92;
+    --line: #36332b;
+    --accent: #e0a35c;
+    --code-bg: #1f1d17;
+    --field: #1b1a14;
+    --t-key: #8fb4f0;
+    --t-str: #a3cf96;
+    --t-num: #eab06c;
+    --t-lit: #d2a8f5;
+    --t-punc: #858075;
+    --t-dir: #e0a35c;
+    --t-tree: #4f4b42;
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.65 var(--sans);
+  }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
+  h2 { font-size: 30px; margin: 0 0 14px; }
+  h3 { font-size: 20px; margin: 30px 0 6px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 15px; }
+
+  /* Top bar: solid, hairline, text links. */
+  .topbar { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; gap: 4px; max-width: 880px; margin: 0 auto; padding: 0 16px; height: 52px; }
+  .bar nav { flex: 1; min-width: 0; display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; height: 100%; }
+  .bar nav::-webkit-scrollbar { display: none; }
+  .bar nav a {
+    display: flex; align-items: center; white-space: nowrap; font-size: 15px;
+    color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .bar nav a:hover { color: var(--fg); }
+  .bar nav a.active { color: var(--fg); border-bottom-color: var(--accent); }
+  .icon-btn {
+    flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px;
+    color: var(--muted); background: none; border: 0; border-radius: 4px; cursor: pointer;
+  }
+  .icon-btn:hover { color: var(--fg); }
+  .icon-btn svg { width: 19px; height: 19px; }
+  .icon-btn .i-sun { display: none; }
+  :root[data-theme="dark"] .icon-btn .i-sun { display: block; }
+  :root[data-theme="dark"] .icon-btn .i-moon { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .icon-btn .i-sun { display: block; }
+    :root:not([data-theme="light"]) .icon-btn .i-moon { display: none; }
+  }
+  @media (max-width: 760px) {
+    .bar nav {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      padding-right: 24px;
+    }
+  }
+
+  /* Header: title and a real page from the data. */
+  header.intro { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; padding-top: 56px; padding-bottom: 24px; }
+  header.intro .where { font-size: 15px; color: var(--muted); margin: 0 0 12px; }
+  header.intro h1 { font-size: clamp(32px, 5vw, 46px); margin: 0 0 20px; font-weight: 700; letter-spacing: -.01em; }
+  header.intro p.lead { font-size: 19px; }
+  header.intro figure { margin: 6px 0 0; }
+  header.intro img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 2px; }
+  @media (max-width: 760px) {
+    header.intro { grid-template-columns: 1fr; gap: 24px; padding-top: 36px; }
+    header.intro img { max-height: 340px; object-fit: cover; object-position: top; }
+  }
+
+  section { padding-top: 56px; scroll-margin-top: 60px; }
+  #introduction { padding-top: 40px; }
+
+  figure { margin: 18px 0 8px; }
+  figure.slide img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 2px; background: #fff; }
+
+  code { font: 14px/1.4 var(--mono); }
+  p code, li code, td code { background: var(--code-bg); padding: 1px 4px; border-radius: 3px; }
+  pre { background: var(--code-bg); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 6px 0 18px; }
+  pre code { font-size: 13px; white-space: pre; color: var(--fg); }
+  .t-k { color: var(--t-key); }
+  .t-s { color: var(--t-str); }
+  .t-n { color: var(--t-num); }
+  .t-l { color: var(--t-lit); font-style: italic; }
+  .t-p { color: var(--t-punc); }
+  .t-dir { color: var(--t-dir); font-weight: 500; }
+  .t-tree { color: var(--t-tree); }
+  .t-file { color: var(--fg); }
+  .t-ext { color: var(--t-key); }
+  .file { font-size: 15px; color: var(--muted); margin: 0 0 2px; overflow-wrap: anywhere; }
+
+  /* Timeline: markers sit on the heading's left edge, centred on the first text line,
+     and one line runs through the centres of all markers. */
+  .timeline { --row: 1.65em; --dot: 12px; list-style: none; margin: 6px 0 12px; padding: 0; }
+  .timeline li { position: relative; display: grid; grid-template-columns: 8em 1fr; gap: 0 16px; padding: 0 0 18px 28px; line-height: var(--row); }
+  .timeline li::before {
+    content: ""; position: absolute; z-index: 1; left: 0; top: calc((var(--row) - var(--dot)) / 2);
+    width: var(--dot); height: var(--dot); border-radius: 50%; border: 2px solid var(--accent); background: var(--bg);
+  }
+  .timeline li::after {
+    content: ""; position: absolute; left: calc(var(--dot) / 2 - 1px); width: 2px; background: var(--line);
+    top: calc(var(--row) / 2); bottom: calc(var(--row) / -2);
+  }
+  .timeline li:last-child::after { display: none; }
+  .timeline li.deadline::before { background: var(--accent); }
+  .timeline li.deadline span { font-weight: 600; }
+  .timeline time { font-variant-numeric: tabular-nums; color: var(--muted); }
+  @media (max-width: 520px) { .timeline li { grid-template-columns: 1fr; } }
+
+  /* Data & evaluation: a plain table. */
+  table.links { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
+  table.links th, table.links td { text-align: left; padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.links tr:first-child th, table.links tr:first-child td { border-top: 1px solid var(--line); }
+  table.links th { font-weight: 600; white-space: nowrap; }
+  table.links td:last-child { color: var(--muted); white-space: nowrap; padding-right: 0; }
+  @media (max-width: 520px) {
+    table.links tr { display: grid; grid-template-columns: 1fr auto; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    table.links tr:first-child { border-top: 1px solid var(--line); }
+    table.links th, table.links td { border: 0 !important; padding: 0; }
+    table.links td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  }
+
+  /* Contact */
+  form.contact { display: grid; gap: 14px; max-width: 560px; margin-top: 8px; }
+  form.contact label { display: grid; gap: 4px; font-size: 15px; font-weight: 500; }
+  form.contact input, form.contact textarea {
+    font: inherit; color: var(--fg); background: var(--field);
+    border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; width: 100%;
+  }
+  form.contact input:focus, form.contact textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+  form.contact button {
+    justify-self: start; font: inherit; font-weight: 600; color: var(--bg); background: var(--accent);
+    border: 0; border-radius: 4px; padding: 9px 22px; cursor: pointer;
+  }
+
+  footer { margin-top: 72px; padding: 20px 0 40px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+  footer p { margin: 0; }
+</style>
 </head>
 <body>
-    <h1>ICDAR 2027 Competition on Person Identity Discovery in Historical Documents</h1>
-    <a href="https://github.com/DCGM/PeopleGatorCompetition2027">GitHub</a>
+
+<div class="topbar">
+  <div class="bar">
+    <nav aria-label="Sections">
+      <a href="#introduction">Introduction</a>
+      <a href="#evaluation">Evaluation protocol</a>
+      <a href="#format">Submission format</a>
+      <a href="#timeline">Timeline</a>
+      <a href="#data">Data &amp; evaluation</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="icon-btn" href="https://github.com/DCGM/PeopleGatorCompetition2027" aria-label="GitHub repository" title="GitHub repository">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.76.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+    </a>
+    <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch light/dark mode" title="Switch light/dark mode">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <header class="intro">
+    <div>
+      <p class="where">ICDAR 2027 competition · PeopleGatorCompetition2027</p>
+      <h1>Competition on Person Identity Discovery in Historical Documents</h1>
+      <p class="lead">
+        Find every face and every printed name in scanned Czech and English documents published no later than 1915,
+        and say who each person is.
+      </p>
+      <p class="muted">
+        Training data comes out on 1 February 2027. Submissions close on 31 March 2027.
+      </p>
+    </div>
+    <figure>
+      <img src="img/scan.webp" width="720" height="1228" alt="A scanned page with six engraved portraits, each captioned with a name: Jan Amos Komenský, Josef Jungmann, Jan Ev. Purkyně, Jan Kollár, Josef Mánes and Karel Havlíček.">
+    </figure>
+  </header>
+
+  <section id="introduction">
+    <h2>Introduction</h2>
+    <p>
+      You get a scan and an identity database. For every face and every printed name, return a box and an ID.
+      If the person is in the database, use their database ID. If they are not, give them a new ID of your own,
+      and use that same ID wherever the person appears again.
+    </p>
+    <figure class="slide">
+      <a href="img/task.webp"><img src="img/task.webp" width="1920" height="1080"
+        alt="A scanned page with six portraits and printed names, plus an identity database of six Czech figures, gives the result: each face and name boxed with its database ID; Josef Mánes and Karel Havlíček are not in the database, so they get new IDs 7 and 8 (dashed boxes)."></a>
+    </figure>
+  </section>
+
+  <section id="evaluation">
+    <h2>Evaluation protocol</h2>
+    <p>
+      Predicted boxes are paired one-to-one with ground-truth boxes (Hungarian matching on IoU). A pair counts
+      only if its ID is right. Unpaired predictions and missed boxes count against you.
+    </p>
+    <figure class="slide">
+      <a href="img/evaluation.webp"><img src="img/evaluation.webp" width="1920" height="1080" loading="lazy"
+        alt="The top of the portraits page with ground-truth boxes and predicted boxes, and a table: six boxes correct, one face with the wrong ID, one extra unpaired name box, and one missed face, giving F1 = 0.75."></a>
+    </figure>
+  </section>
+
+  <section id="format">
+    <h2>Submission format</h2>
+    <p>
+      Both the data and your submission are plain zips with everything at the top level, no enclosing folder.
+      Both <code>document_id</code> and <code>page_id</code> are UUIDs.
+    </p>
+
+    <h3>What you get</h3>
+    <p>Pages as <code>document_id/page_id.jpg</code>, plus <code>metadata.jsonl</code> listing the known people, one per line.</p>
+<pre class="lang-tree"><code><span class="t-file">metadata</span><span class="t-ext">.jsonl</span>
+<span class="t-dir">6200de64-4366-4eca-9623-6b371e6f1db1</span><span class="t-tree">/</span>
+<span class="t-tree">├── </span><span class="t-file">843eb4b1-659f-40af-b52f-5161be3a3b14</span><span class="t-ext">.jpg</span>
+<span class="t-tree">└── </span><span class="t-file">f0a9dedd-5232-45cb-9a12-0bfa0ba563cc</span><span class="t-ext">.jpg</span>
+<span class="t-dir">70ff8bea-4cdb-468f-9992-9777d2fdb722</span><span class="t-tree">/</span>
+<span class="t-tree">└── </span><span class="t-file">caeabd4e-99f8-4d16-9e8b-a46f384001c0</span><span class="t-ext">.jpg</span></code></pre>
+    <p class="file"><code>metadata.jsonl</code></p>
+<pre class="lang-json"><code><span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">1</span><span class="t-p">,</span> <span class="t-k">"name"</span><span class="t-p">:</span> <span class="t-s">"Jan Amos Komenský"</span><span class="t-p">,</span> <span class="t-k">"wikidata_id"</span><span class="t-p">:</span> <span class="t-s">"Q12735"</span><span class="t-p">,</span> <span class="t-k">"nlcr_aut"</span><span class="t-p">:</span> <span class="t-s">"jk01061444"</span><span class="t-p">,</span> <span class="t-k">"short_description"</span><span class="t-p">:</span> <span class="t-s">"Czech teacher and philosopher (1592–1670)"</span><span class="t-p">}</span>
+<span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">3</span><span class="t-p">,</span> <span class="t-k">"name"</span><span class="t-p">:</span> <span class="t-s">"Josef Jungmann"</span><span class="t-p">,</span> <span class="t-k">"wikidata_id"</span><span class="t-p">:</span> <span class="t-s">"Q508939"</span><span class="t-p">,</span> <span class="t-k">"nlcr_aut"</span><span class="t-p">:</span> <span class="t-s">"jk01052183"</span><span class="t-p">,</span> <span class="t-k">"short_description"</span><span class="t-p">:</span> <span class="t-s">"Czech linguist and poet (1773–1847)"</span><span class="t-p">}</span>
+<span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">4</span><span class="t-p">,</span> <span class="t-k">"name"</span><span class="t-p">:</span> <span class="t-s">"Jan Evangelista Purkyně"</span><span class="t-p">,</span> <span class="t-k">"wikidata_id"</span><span class="t-p">:</span> <span class="t-s">"Q159542"</span><span class="t-p">,</span> <span class="t-k">"nlcr_aut"</span><span class="t-p">:</span> <span class="t-s">"jk01101764"</span><span class="t-p">,</span> <span class="t-k">"short_description"</span><span class="t-p">:</span> <span class="t-s">"Czech physiologist (1787–1869)"</span><span class="t-p">}</span></code></pre>
+    <p class="muted small">
+      <code>wikidata_id</code> is a Wikidata ID and <code>nlcr_aut</code> a National Library of the Czech Republic
+      authority ID. Either can be <code>null</code>.
+    </p>
+
+    <h3>What you submit</h3>
+    <p>The same structure, with one <code>document_id/page_id.jsonl</code> per page.</p>
+<pre class="lang-tree"><code><span class="t-dir">6200de64-4366-4eca-9623-6b371e6f1db1</span><span class="t-tree">/</span>
+<span class="t-tree">├── </span><span class="t-file">843eb4b1-659f-40af-b52f-5161be3a3b14</span><span class="t-ext">.jsonl</span>
+<span class="t-tree">└── </span><span class="t-file">f0a9dedd-5232-45cb-9a12-0bfa0ba563cc</span><span class="t-ext">.jsonl</span>
+<span class="t-dir">70ff8bea-4cdb-468f-9992-9777d2fdb722</span><span class="t-tree">/</span>
+<span class="t-tree">└── </span><span class="t-file">caeabd4e-99f8-4d16-9e8b-a46f384001c0</span><span class="t-ext">.jsonl</span></code></pre>
+    <p>Each line is one box around a face or a text mention of a person.</p>
+    <p class="file"><code>6200de64-4366-4eca-9623-6b371e6f1db1/843eb4b1-659f-40af-b52f-5161be3a3b14.jsonl</code></p>
+<pre class="lang-json"><code><span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">1</span><span class="t-p">,</span> <span class="t-k">"top"</span><span class="t-p">:</span> <span class="t-n">212</span><span class="t-p">,</span> <span class="t-k">"left"</span><span class="t-p">:</span> <span class="t-n">262</span><span class="t-p">,</span> <span class="t-k">"height"</span><span class="t-p">:</span> <span class="t-n">380</span><span class="t-p">,</span> <span class="t-k">"width"</span><span class="t-p">:</span> <span class="t-n">236</span><span class="t-p">}</span>
+<span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">1</span><span class="t-p">,</span> <span class="t-k">"top"</span><span class="t-p">:</span> <span class="t-n">860</span><span class="t-p">,</span> <span class="t-k">"left"</span><span class="t-p">:</span> <span class="t-n">120</span><span class="t-p">,</span> <span class="t-k">"height"</span><span class="t-p">:</span> <span class="t-n">58</span><span class="t-p">,</span> <span class="t-k">"width"</span><span class="t-p">:</span> <span class="t-n">520</span><span class="t-p">}</span>
+<span class="t-p">{</span><span class="t-k">"id"</span><span class="t-p">:</span> <span class="t-n">7</span><span class="t-p">,</span> <span class="t-k">"top"</span><span class="t-p">:</span> <span class="t-n">1430</span><span class="t-p">,</span> <span class="t-k">"left"</span><span class="t-p">:</span> <span class="t-n">290</span><span class="t-p">,</span> <span class="t-k">"height"</span><span class="t-p">:</span> <span class="t-n">372</span><span class="t-p">,</span> <span class="t-k">"width"</span><span class="t-p">:</span> <span class="t-n">230</span><span class="t-p">}</span></code></pre>
+    <p>
+      <code>id</code> is the person's <code>id</code> from <code>metadata.jsonl</code>. For a person who is not
+      in the metadata, use a new integer of your own, and the same one wherever that person appears again
+      (here <code>7</code>). <code>top</code> and <code>left</code> are the top-left corner of the box; all values are
+      in pixels of the page image.
+    </p>
+  </section>
+
+  <section id="timeline">
+    <h2>Timeline</h2>
+    <ol class="timeline">
+      <li><time datetime="2026-12-11">11 Dec 2026</time><span>Competition website launch</span></li>
+      <li><time datetime="2027-02-01">1 Feb 2027</time><span>Training data, reference database and baseline release</span></li>
+      <li><time datetime="2027-03-15">15 Mar 2027</time><span>Test data release and evaluation site opening</span></li>
+      <li class="deadline"><time datetime="2027-03-31">31 Mar 2027</time><span>Submission deadline</span></li>
+    </ol>
+    <p class="muted small">Dates may still change.</p>
+  </section>
+
+  <section id="data">
+    <h2>Data &amp; evaluation</h2>
+    <table class="links">
+      <tr>
+        <th><a href="#">Dataset</a></th>
+        <td>Training data and reference database</td>
+        <td>from 1 Feb 2027</td>
+      </tr>
+      <tr>
+        <th><a href="#">Evaluation site</a></th>
+        <td>Submit predictions and see scores</td>
+        <td>from 15 Mar 2027</td>
+      </tr>
+    </table>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>
+      Questions about the data, the task or taking part? Write to
+      <a id="contact-address" href="mailto:ivasko@fit.vutbr.cz">ivasko@fit.vutbr.cz</a>.
+      The form below only prepares the email: it opens your email app with the subject and message filled in,
+      and you send it from there.
+    </p>
+    <form class="contact" id="contact-form">
+      <label>Subject <input name="subject" required></label>
+      <label>Message <textarea name="message" rows="6" required></textarea></label>
+      <button type="submit">Open in email app</button>
+    </form>
+  </section>
+
+
+  <footer>
+    <p>
+      Organizers: Marek Vaško, Martin Kišš and Michal Hradiš, Faculty of Information Technology,
+      Brno University of Technology, Czech Republic.
+    </p>
+  </footer>
+</main>
+
+<script>
+  document.getElementById('contact-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, to = document.getElementById('contact-address').textContent;
+    var body = f.message.value;
+    var subject = '[PeopleGatorCompetition2027] ' + f.subject.value.trim();
+    location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(body);
+  });
+
+  document.getElementById('theme-toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var dark = root.dataset.theme ? root.dataset.theme === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+  });
+
+  // Underline the menu item of the section in view.
+  if ('IntersectionObserver' in window) {
+    var links = {};
+    document.querySelectorAll('.bar nav a').forEach(function (a) { links[a.hash.slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        Object.keys(links).forEach(function (k) { links[k].classList.remove('active'); });
+        var a = links[en.target.id];
+        if (!a) return;
+        a.classList.add('active');
+        var nav = a.parentElement;
+        if (nav.scrollWidth > nav.clientWidth) {
+          nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' });
+        }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('main section').forEach(function (s) { io.observe(s); });
+  }
+</script>
 </body>
 </html>
