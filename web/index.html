@@ -260,19 +260,17 @@
   .scorebar { margin: 22px 0 8px; padding: 12px 0 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .meter { display: block; height: 8px; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
   .meter span { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .2s; }
-  .score-grid { display: grid; grid-template-columns: auto auto auto auto auto minmax(60px, 1fr); align-items: center; gap: 6px 28px; font-size: 15px; }
+  .score-grid { display: grid; grid-template-columns: repeat(5, auto); justify-content: start; align-items: center; gap: 6px 28px; font-size: 15px; }
   .score-grid .head { font-size: 13px; color: var(--muted); }
   .score-grid .label, .score-grid .num { font-weight: 600; }
   .score-grid .ok { color: var(--ok); font-weight: 600; }
   .score-grid .bad { color: var(--bad); font-weight: 600; }
-  .scorebar .total { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 12px; }
+  .scorebar .score-box { width: fit-content; max-width: 100%; }
+  .scorebar .total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 8px; }
   .scorebar .total .f1 { font-family: var(--serif); font-size: 28px; font-weight: 600; line-height: 1; white-space: nowrap; }
-  .scorebar .total .meter { flex: 1 1 160px; }
+  .scorebar .score-box > .meter { width: 100%; margin-bottom: 14px; }
   .scorebar .ignored-note { margin: 8px 0 0; }
-  @media (max-width: 420px) {
-    .score-grid { grid-template-columns: repeat(5, auto); gap: 6px 14px; }
-    .score-grid .meter-cell, .score-grid .head:nth-child(6) { display: none; }
-  }
+  @media (max-width: 420px) { .score-grid { gap: 6px 14px; } }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .legend .item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .legend .key { display: inline-block; width: 18px; height: 11px; border: 2px solid; }
@@ -872,8 +870,14 @@
         m.appendChild(f);
         return m;
       }
+      var box = el('div', 'score-box');
+      var total = el('div', 'total');
+      total.appendChild(el('span', 'f1', 'F1 = ' + fmt(res.macro)));
+      total.appendChild(el('span', 'muted small', 'average of faces and names'));
+      box.appendChild(total);
+      box.appendChild(meter(res.macro));
       var t = el('div', 'score-grid');
-      ['', 'Correct', 'Wrong', 'Missed', 'F1', ''].forEach(function (h) { t.appendChild(el('span', 'head', h)); });
+      ['', 'Correct', 'Wrong', 'Missed', 'F1'].forEach(function (h) { t.appendChild(el('span', 'head', h)); });
       [['Faces', res.byType.face], ['Names', res.byType.name]].forEach(function (row) {
         var v = row[1];
         t.appendChild(el('span', 'label', row[0]));
@@ -881,14 +885,9 @@
         t.appendChild(el('span', 'bad', String(v.wrong)));
         t.appendChild(el('span', 'bad', String(v.missed)));
         t.appendChild(el('span', 'num', fmt(v.f1)));
-        var mc = el('span', 'meter-cell'); mc.appendChild(meter(v.f1)); t.appendChild(mc);
       });
-      s.appendChild(t);
-      var total = el('div', 'total');
-      total.appendChild(el('span', 'f1', 'F1 = ' + fmt(res.macro)));
-      total.appendChild(el('span', 'muted small', 'average of faces and names'));
-      total.appendChild(meter(res.macro));
-      s.appendChild(total);
+      box.appendChild(t);
+      s.appendChild(box);
       if (res.ignored) s.appendChild(el('p', 'muted small ignored-note', res.ignored + (res.ignored === 1 ? ' box' : ' boxes') + ' of yours paired with nothing and ignored.'));
 
       if (!fromText) writeText();
