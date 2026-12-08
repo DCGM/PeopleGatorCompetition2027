@@ -35,38 +35,38 @@
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #16150f;
-      --fg: #e9e4da;
-      --muted: #a39d92;
-      --line: #36332b;
+      --bg: #17191d;
+      --fg: #e6e7ea;
+      --muted: #a2a7b0;
+      --line: #30343b;
       --accent: #e0a35c;
-      --code-bg: #1f1d17;
-      --field: #1b1a14;
+      --code-bg: #202328;
+      --field: #1d2024;
       --t-key: #8fb4f0;
       --t-str: #a3cf96;
       --t-num: #eab06c;
       --t-lit: #d2a8f5;
       --t-punc: #858075;
       --t-dir: #e0a35c;
-      --t-tree: #4f4b42;
+      --t-tree: #4c515a;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #16150f;
-    --fg: #e9e4da;
-    --muted: #a39d92;
-    --line: #36332b;
+    --bg: #17191d;
+    --fg: #e6e7ea;
+    --muted: #a2a7b0;
+    --line: #30343b;
     --accent: #e0a35c;
-    --code-bg: #1f1d17;
-    --field: #1b1a14;
+    --code-bg: #202328;
+    --field: #1d2024;
     --t-key: #8fb4f0;
     --t-str: #a3cf96;
     --t-num: #eab06c;
     --t-lit: #d2a8f5;
     --t-punc: #858075;
     --t-dir: #e0a35c;
-    --t-tree: #4f4b42;
+    --t-tree: #4c515a;
     color-scheme: dark;
   }
 
@@ -131,7 +131,7 @@
   }
 
   section { padding-top: 56px; scroll-margin-top: 60px; }
-  #introduction { padding-top: 40px; }
+  #timeline { padding-top: 40px; }
 
   figure { margin: 18px 0 8px; }
   figure.slide img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 2px; background: #fff; }
@@ -204,12 +204,12 @@
 <div class="topbar">
   <div class="bar">
     <nav aria-label="Sections">
+      <a href="#timeline">Timeline</a>
+      <a href="#contact">Contact</a>
       <a href="#introduction">Introduction</a>
       <a href="#evaluation">Evaluation protocol</a>
       <a href="#format">Submission format</a>
-      <a href="#timeline">Timeline</a>
       <a href="#data">Data &amp; evaluation</a>
-      <a href="#contact">Contact</a>
     </nav>
     <a class="icon-btn" href="https://github.com/DCGM/PeopleGatorCompetition2027" aria-label="GitHub repository" title="GitHub repository">
       <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.76.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -231,14 +231,41 @@
         Find every face and every printed name in scanned Czech and English documents published no later than 1915,
         and say who each person is.
       </p>
-      <p class="muted">
-        Training data comes out on 1 February 2027. Submissions close on 31 March 2027.
-      </p>
     </div>
     <figure>
       <img src="img/scan.webp" width="720" height="1228" alt="A scanned page with six engraved portraits, each captioned with a name: Jan Amos Komenský, Josef Jungmann, Jan Ev. Purkyně, Jan Kollár, Josef Mánes and Karel Havlíček.">
     </figure>
   </header>
+
+  <section id="timeline">
+    <h2>Timeline</h2>
+    <ol class="timeline">
+      <li><time datetime="2026-12-11">11 Dec 2026</time><span>Competition website launch</span></li>
+      <li><time>TBA</time><span>Training data, reference database and baseline release</span></li>
+      <li><time>TBA</time><span>Test data release and evaluation site opening</span></li>
+      <li class="deadline"><time>TBA</time><span>Submission deadline</span></li>
+    </ol>
+    <p class="muted small">Dates will be announced here.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>
+      Questions about the data, the task or taking part? Write to
+      <a id="contact-address" href="mailto:ivasko@fit.vutbr.cz">ivasko@fit.vutbr.cz</a>.
+      Start the subject with <code>[PeopleGatorCompetition2027]</code>, otherwise your email may be missed or
+      end up in spam.
+    </p>
+    <p>
+      The form below only prepares the email: it opens your email app with the subject (prefix included) and
+      message filled in, and you send it from there.
+    </p>
+    <form class="contact" id="contact-form">
+      <label>Subject <input name="subject" required></label>
+      <label>Message <textarea name="message" rows="6" required></textarea></label>
+      <button type="submit">Open in email app</button>
+    </form>
+  </section>
 
   <section id="introduction">
     <h2>Introduction</h2>
@@ -309,48 +336,21 @@
     </p>
   </section>
 
-  <section id="timeline">
-    <h2>Timeline</h2>
-    <ol class="timeline">
-      <li><time datetime="2026-12-11">11 Dec 2026</time><span>Competition website launch</span></li>
-      <li><time datetime="2027-02-01">1 Feb 2027</time><span>Training data, reference database and baseline release</span></li>
-      <li><time datetime="2027-03-15">15 Mar 2027</time><span>Test data release and evaluation site opening</span></li>
-      <li class="deadline"><time datetime="2027-03-31">31 Mar 2027</time><span>Submission deadline</span></li>
-    </ol>
-    <p class="muted small">Dates may still change.</p>
-  </section>
-
   <section id="data">
     <h2>Data &amp; evaluation</h2>
     <table class="links">
       <tr>
         <th><a href="#">Dataset</a></th>
         <td>Training data and reference database</td>
-        <td>from 1 Feb 2027</td>
+        <td>TBA</td>
       </tr>
       <tr>
         <th><a href="#">Evaluation site</a></th>
-        <td>Submit predictions and see scores</td>
-        <td>from 15 Mar 2027</td>
+        <td>Register, submit predictions and see scores</td>
+        <td>TBA</td>
       </tr>
     </table>
   </section>
-
-  <section id="contact">
-    <h2>Contact</h2>
-    <p>
-      Questions about the data, the task or taking part? Write to
-      <a id="contact-address" href="mailto:ivasko@fit.vutbr.cz">ivasko@fit.vutbr.cz</a>.
-      The form below only prepares the email: it opens your email app with the subject and message filled in,
-      and you send it from there.
-    </p>
-    <form class="contact" id="contact-form">
-      <label>Subject <input name="subject" required></label>
-      <label>Message <textarea name="message" rows="6" required></textarea></label>
-      <button type="submit">Open in email app</button>
-    </form>
-  </section>
-
 
   <footer>
     <p>
