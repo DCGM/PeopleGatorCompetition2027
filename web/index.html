@@ -203,7 +203,8 @@
   .box.temp { --c: #1a73e8; border-style: dashed; }
   .box.pred.ok { --c: #137333; }
   .box.pred.bad { --c: #c5221f; }
-  .box.pred.ok, .box.pred.bad { border-style: dashed; border-width: 2.5px; }
+  .box.pred.ignored { --c: #6b7078; }
+  .box.pred.ok, .box.pred.bad, .box.pred.ignored { border-style: dashed; border-width: 2.5px; }
   .box.pred .tag { left: auto; right: -2.5px; top: 100%; bottom: auto; border-radius: 0 0 2px 2px; }
   .stage.focus .box:not(.on) { opacity: .15; }
 
@@ -259,12 +260,14 @@
   .scorebar .counts dd { margin: 0; font-size: 20px; font-weight: 600; }
   .scorebar .counts dd.ok { color: var(--ok); }
   .scorebar .counts dd.bad { color: var(--bad); }
+  .scorebar .counts dd.ign { color: var(--muted); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .legend .item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .legend .key { display: inline-block; width: 18px; height: 11px; border: 2px solid; }
   .legend .key-gt { border-color: #1f1f1f; border-width: 1.5px; background: #f3ead8; }
   .legend .key-ok { border-color: #137333; border-style: dashed; background: #f3ead8; }
   .legend .key-bad { border-color: #c5221f; border-style: dashed; background: #f3ead8; }
+  .legend .key-ign { border-color: #6b7078; border-style: dashed; background: #f3ead8; }
 
   .table-scroll { overflow-x: auto; margin-top: 0; }
   table.results { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -273,6 +276,7 @@
   table.results tr[data-uid] { cursor: pointer; }
   table.results tr.selected td { background: var(--code-bg); }
   table.results .ok { color: var(--ok); }
+  table.results .ign { color: var(--muted); }
   table.results .bad { color: var(--bad); }
 
   @media (max-width: 760px) {
@@ -386,8 +390,9 @@
       the pairing with the largest total IoU on the page wins. Boxes that do not overlap at all stay unpaired.
       A pair counts only if its ID is right. For people missing from the database, your own IDs are first
       matched one-to-one to the hidden people, by how many boxes they share, so you never have to guess our IDs.
-      Every box of yours is correct or wrong (wrong ID, or paired with nothing), and every ground-truth box is
-      either found correctly or missed:
+      Boxes of yours that pair with no ground-truth box are ignored: not everything on a page is annotated, so
+      they are neither right nor wrong. Every paired box is correct or wrong (wrong ID), and every ground-truth
+      box is either found correctly or missed:
       F1&nbsp;= 2 × correct / (2 × correct + wrong + missed).
     </p>
     <p>
@@ -409,6 +414,7 @@
           <span class="item"><span class="key key-gt"></span>ground truth</span>
           <span class="item"><span class="key key-ok"></span>counted</span>
           <span class="item"><span class="key key-bad"></span>not counted</span>
+          <span class="item"><span class="key key-ign"></span>ignored</span>
         </p>
       </div>
       <div class="demo-side">
@@ -631,11 +637,13 @@
       if (ok) { correct++; okPred[pi] = true; }
       rows.push({ gi: gi, pi: pi, iou: w[gi][pi], status: ok ? 'correct' : 'wrong ID' });
     });
-    preds.forEach(function (p, pi) { if (!gtOf.hasOwnProperty(pi)) rows.push({ pi: pi, status: 'extra' }); });
+    // Unpaired predictions are ignored: the data is not annotated exhaustively.
+    var ignored = 0;
+    preds.forEach(function (p, pi) { if (!gtOf.hasOwnProperty(pi)) { ignored++; rows.push({ pi: pi, status: 'ignored' }); } });
 
-    var nP = preds.length, nG = gt.length;
+    var nP = pairs.length, nG = gt.length;
     return {
-      rows: rows, okPred: okPred, idMap: idMap, newIds: newIds, correct: correct, nPred: nP, nGt: nG,
+      rows: rows, okPred: okPred, gtOf: gtOf, idMap: idMap, newIds: newIds, correct: correct, nPaired: nP, nPred: preds.length, nGt: nG, ignored: ignored,
       precision: nP ? correct / nP : 0, recall: nG ? correct / nG : 0, f1: (nP + nG) ? 2 * correct / (nP + nG) : 0
     };
   }
@@ -787,7 +795,7 @@
       clearBoxes(stage);
       GROUND_TRUTH.forEach(function (g, gi) { stage.appendChild(boxEl(g, 'gt', null, gi + 1)); });
       preds.forEach(function (p, pi) {
-        var b = boxEl(p, 'pred ' + (res.okPred[pi] ? 'ok' : 'bad') + (p.uid === selected ? ' selected' : ''), null, p.id);
+        var b = boxEl(p, 'pred ' + (res.okPred[pi] ? 'ok' : res.gtOf.hasOwnProperty(pi) ? 'bad' : 'ignored') + (p.uid === selected ? ' selected' : ''), null, p.id);
         b.dataset.uid = p.uid;
         stage.appendChild(b);
       });
@@ -807,8 +815,8 @@
         [g ? r.gi + 1 : '–', g ? g.type : 'your box', g ? g.id : '–', yours, r.iou != null ? fmt(r.iou) : '–'].forEach(function (t) {
           tr.appendChild(el('td', null, String(t)));
         });
-        var ok = r.status === 'correct';
-        tr.appendChild(el('td', ok ? 'ok' : 'bad', (ok ? '✓ ' : '✗ ') + r.status));
+        var ok = r.status === 'correct', ign = r.status === 'ignored';
+        tr.appendChild(el('td', ok ? 'ok' : ign ? 'ign' : 'bad', (ok ? '✓ ' : ign ? '– ' : '✗ ') + r.status));
         if (p) {
           tr.dataset.uid = p.uid;
           if (p.uid === selected) tr.classList.add('selected');
@@ -824,11 +832,11 @@
       // Score bar
       var s = document.getElementById('score');
       s.innerHTML = '';
-      // Your boxes = correct + wrong; ground-truth boxes = correct + missed.
-      var wrong = res.nPred - res.correct, missed = res.nGt - res.correct;
+      // Paired boxes = correct + wrong; ground-truth boxes = correct + missed; the rest of yours is ignored.
+      var wrong = res.nPaired - res.correct, missed = res.nGt - res.correct;
       var counts = el('dl', 'counts');
       [['Your boxes', res.nPred, ''], ['Ground-truth boxes', res.nGt, ''], ['Correct', res.correct, 'ok'],
-       ['Wrong', wrong, 'bad'], ['Missed', missed, 'bad']].forEach(function (c) {
+       ['Wrong', wrong, 'bad'], ['Missed', missed, 'bad'], ['Ignored', res.ignored, 'ign']].forEach(function (c) {
         var d = el('div');
         d.appendChild(el('dt', null, c[0]));
         d.appendChild(el('dd', c[2], String(c[1])));
