@@ -30,10 +30,10 @@ class BoxReport(ReportModel):
     file: str
     line: int
     id: int
-    top: int
-    left: int
-    height: int
-    width: int
+    top: float
+    left: float
+    height: float
+    width: float
 
     @classmethod
     def of(cls, box: Annotation[BoxRecord]) -> "BoxReport":

@@ -66,3 +66,35 @@ def test_average_over_units_micro_pools_and_macro_weighs_units_equally() -> None
     units = [big, small, empty]
     assert average_over_units(units, Averaging.MICRO, Averaging.MICRO) == pytest.approx(18 / 20)
     assert average_over_units(units, Averaging.MACRO, Averaging.MICRO) == pytest.approx(9 / 19)
+
+
+def test_matcher_breaks_ties_by_row_then_column_order() -> None:
+    # Every assignment has the same total; the first row takes the first column.
+    scores = np.ones((3, 3))
+    assert [(r, c) for r, c, _ in HungarianMatcher().match(scores, threshold=0.0).pairs()] == [
+        (0, 0),
+        (1, 1),
+        (2, 2),
+    ]
+    # Only optimal assignments are considered: row 0 must leave column 0 to row 1.
+    scores = np.array([[1.0, 1.0], [1.0, 0.0]])
+    assert [(r, c) for r, c, _ in HungarianMatcher().match(scores, threshold=0.0).pairs()] == [
+        (0, 1),
+        (1, 0),
+    ]
+
+
+def test_matcher_result_does_not_depend_on_solver_order() -> None:
+    rng = np.random.default_rng(0)
+    for _ in range(50):
+        # Integer scores make ties common; the result must be the same for any permutation
+        # that keeps the row and column order (i.e. only the matrix contents decide).
+        scores = rng.integers(0, 3, size=(5, 6)).astype(np.float64)
+        first = HungarianMatcher().match(scores, threshold=1.0).pairs()
+        again = HungarianMatcher().match(scores.copy(), threshold=1.0).pairs()
+        assert first == again
+        total = sum(s for _, _, s in first)
+        from scipy.optimize import linear_sum_assignment  # noqa: PLC0415
+
+        rows, cols = linear_sum_assignment(np.where(scores >= 1.0, scores, 0.0), maximize=True)
+        assert total == pytest.approx(float(np.where(scores >= 1.0, scores, 0.0)[rows, cols].sum()))

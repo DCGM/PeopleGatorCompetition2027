@@ -8,7 +8,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveInt
+from pydantic import BaseModel, ConfigDict, NonNegativeFloat, PositiveFloat
 
 type Label = Literal["face", "mention"]
 """What a box shows: a face, or a mention of the person in the text."""
@@ -23,13 +23,13 @@ class Record(BaseModel):
 
 
 class BoxRecord(Record):
-    """A box in pixels of the page image, with the identity it is assigned to."""
+    """A box in pixels of the page image (decimals allowed), with the identity it is assigned to."""
 
     id: int
-    top: NonNegativeInt
-    left: NonNegativeInt
-    height: PositiveInt
-    width: PositiveInt
+    top: NonNegativeFloat
+    left: NonNegativeFloat
+    height: PositiveFloat
+    width: PositiveFloat
 
     def as_tuple(self) -> tuple[float, float, float, float]:
         """``(top, left, height, width)``, the row layout of a box array."""

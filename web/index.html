@@ -353,7 +353,6 @@
       <li><time datetime="2027-03-15">15 Mar 2027</time><span>Test data release and evaluation site opening</span></li>
       <li><time datetime="2027-03-31">31 Mar 2027</time><span>Submission deadline</span></li>
     </ol>
-    <p class="muted small">Dates may still change.</p>
   </section>
 
   <section id="data">
@@ -396,10 +395,11 @@
       On each page, your boxes are paired one-to-one with the ground-truth boxes. Two boxes can only be paired
       if their IoU is at least <span class="iou-face">…</span> for faces and
       <span class="iou-mention">…</span> for names; among those candidates, Hungarian matching picks the pairing with the
-      largest total IoU on the page.
+      largest total IoU on the page (on ties, earlier lines of the files go first).
       After box matching, the evaluator builds one global mapping for the entire submission, across all
       pages and documents. It matches your new IDs one-to-one to hidden people by maximizing the total
-      number of matched boxes they share, counting both faces and name mentions. The same mapping is used
+      number of matched boxes they share, counting both faces and name mentions; if several mappings
+      share the same total, the smaller new ID is matched first. The same mapping is used
       to score every page, so reuse the same new ID wherever the same person appears. IDs from the public
       database are scored as submitted, without remapping. A paired box counts as correct only if its
       resulting ID matches the ground truth.
@@ -476,7 +476,8 @@
       <code>id</code> is the person's <code>id</code> from <code>metadata.jsonl</code>. For a person who is not
       in the metadata, use a new integer of your own, and the same one wherever that person appears again
       (in the example, <code>101</code> for Josef Mánes). <code>top</code> and <code>left</code> are the
-      top-left corner of the box; all values are in pixels of the page image.
+      top-left corner of the box; all values are in pixels of the page image (decimals are fine). A line with
+      any other keys (for example a confidence score) is rejected.
     </p>
 
     <h3>What you get</h3>
@@ -638,11 +639,42 @@
     return pairs;
   }
 
+  // Same tie-break as the evaluator: among all assignments with the optimal total, settle rows in
+  // order and give each the first column that still allows the optimal total.
+  function optimum(w) {
+    return maxAssign(w).reduce(function (sum, pr) { return sum + pr[2]; }, 0);
+  }
+  function firstOptimalAssign(w) {
+    var nRows = w.length, nCols = nRows ? w[0].length : 0;
+    if (!nRows || !nCols) return [];
+    var best = optimum(w), tolerance = 1e-9 * Math.max(1, best);
+    var freeRows = [], freeCols = [], fixed = [], fixedTotal = 0;
+    for (var i = 0; i < nRows; i++) freeRows.push(i);
+    for (var j = 0; j < nCols; j++) freeCols.push(j);
+    function sub(rows, cols) { return rows.map(function (r) { return cols.map(function (c) { return w[r][c]; }); }); }
+    for (var r = 0; r < nRows; r++) {
+      freeRows = freeRows.filter(function (x) { return x !== r; });
+      for (var k = 0; k < freeCols.length; k++) {
+        var c = freeCols[k];
+        if (w[r][c] <= 0) continue;
+        var rest = freeCols.filter(function (y) { return y !== c; });
+        var total = fixedTotal + w[r][c] + (freeRows.length && rest.length ? optimum(sub(freeRows, rest)) : 0);
+        if (total >= best - tolerance) {
+          fixed.push([r, c, w[r][c]]);
+          fixedTotal += w[r][c];
+          freeCols = rest;
+          break;
+        }
+      }
+    }
+    return fixed;
+  }
+
   function evaluate(gt, preds) {
     // 1. Only pairs with IoU >= the threshold for the ground-truth type may be matched; among those, pair boxes one-to-one
     //    so that the total IoU on the page is as large as possible.
     var w = gt.map(function (g) { return preds.map(function (p) { var o = iou(g, p); return o >= iouThresholdFor(g.type) ? o : 0; }); });
-    var pairs = maxAssign(w);
+    var pairs = firstOptimalAssign(w);
     var predOf = {}, gtOf = {};
     pairs.forEach(function (pr) { predOf[pr[0]] = pr[1]; gtOf[pr[1]] = pr[0]; });
 
@@ -650,6 +682,9 @@
     var newIds = [], hiddenIds = [];
     preds.forEach(function (p) { if (!isKnown(p.id) && newIds.indexOf(p.id) < 0) newIds.push(p.id); });
     gt.forEach(function (g) { if (!isKnown(g.id) && hiddenIds.indexOf(g.id) < 0) hiddenIds.push(g.id); });
+    // Ties go to the smaller new ID, then the smaller hidden ID: settle them in ascending order.
+    newIds.sort(function (a, b) { return a - b; });
+    hiddenIds.sort(function (a, b) { return a - b; });
     var shared = newIds.map(function (n) {
       return hiddenIds.map(function (h) {
         var count = pairs.filter(function (pr) { return preds[pr[1]].id === n && gt[pr[0]].id === h; }).length;
@@ -657,7 +692,7 @@
       });
     });
     var idMap = {};
-    maxAssign(shared).forEach(function (pr) { idMap[newIds[pr[0]]] = hiddenIds[pr[1]]; });
+    firstOptimalAssign(shared).forEach(function (pr) { idMap[newIds[pr[0]]] = hiddenIds[pr[1]]; });
 
     // 3. A pair counts when its (mapped) ID is the true one.
     function resolved(id) { return isKnown(id) ? id : (idMap.hasOwnProperty(id) ? idMap[id] : null); }
