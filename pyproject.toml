@@ -1,0 +1,86 @@
+[project]
+name = "peoplegator-competition"
+version = "0.1.0"
+description = "ICDAR 2027 Competition on Person Identity Discovery in Historical Documents"
+readme = "README.md"
+authors = [
+    { name = "Marek Vaško", email = "ivasko@fit.vutbr.cz" },
+    { name = "Martin Kišš", email = "ikiss@fit.vutbr.cz" },
+    { name = "Michal Hradiš" },
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.urls]
+Homepage = "https://dcgm.github.io/PeopleGatorCompetition2027/"
+Repository = "https://github.com/DCGM/PeopleGatorCompetition2027"
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.390",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"
+
+# ---------------------------------------------------------------------------
+# Typing: pyright in strict mode (the checker behind Pylance in VS Code, which
+# reads this section), plus the checks strict mode leaves out.
+# ---------------------------------------------------------------------------
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportImplicitOverride = "error"
+reportPropertyTypeMismatch = "error"
+reportUninitializedInstanceVariable = "error"
+reportImportCycles = "error"
+reportCallInDefaultInitializer = "error"
+reportImplicitStringConcatenation = "error"
+reportUnusedCallResult = "error"
+
+# ---------------------------------------------------------------------------
+# Ruff: formatter and linter.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",       # docstrings: not required everywhere
+    "COM812",  # trailing commas: handled by the formatter
+    "ISC001",  # implicit string concatenation: conflicts with the formatter
+    "CPY",     # copyright headers
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",    # assert is how pytest works
+    "PLR2004", # magic values are fine in tests
+    "INP001",  # tests are not a package
+]
+
+[tool.ruff.lint.flake8-type-checking]
+strict = true
+
+[tool.ruff.lint.isort]
+known-first-party = ["peoplegator_competition"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
