@@ -39,7 +39,7 @@ from peoplegator_competition.io.records import (
     PredictionRecord,
 )
 
-DEFAULT_IOU_THRESHOLD = 0.5
+DEFAULT_IOU_THRESHOLD = 0.1
 """Boxes can only be paired if their IoU is at least this."""
 
 MIN_SHARED_BOXES = 1.0

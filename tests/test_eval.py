@@ -59,7 +59,7 @@ def test_perfect_prediction(gt_dir: Path, tmp_path: Path) -> None:
 def test_iou_threshold_is_passed_to_the_matcher(gt_dir: Path, pred_dir: Path) -> None:
     gt, pred = load_ground_truth(gt_dir), load_predictions(pred_dir)
     known = [1, 2, 3, 4, 5, 6]
-    # At the default 0.5, 11 of the 12 predictions pair. At 0.9 the three looser face boxes
+    # At the default 0.1, 11 of the 12 predictions pair. At 0.9 the three looser face boxes
     # (IoU 0.80-0.85) drop out too, so 4 predictions are ignored and 4 faces are missed.
     strict = evaluate(gt, pred, known, EvaluationConfig(iou_threshold=0.9))
     assert strict.counts == {"face": Counts(2, 0, 4), "mention": Counts(5, 1, 1)}
@@ -100,3 +100,19 @@ def test_default_config_averages_labels_macro_over_the_dataset(
     assert result.config.label_averaging is Averaging.MACRO
     assert result.config.pooling is Pooling.DATASET
     assert result.f1 == pytest.approx((8 / 11 + 10 / 12) / 2)
+
+
+def test_default_threshold_pairs_loose_boxes(gt_dir: Path, tmp_path: Path) -> None:
+    # A loose box on Kollár's face: IoU 0.31 with the ground truth.
+    loose = {"id": 6, "top": 560, "left": 640, "height": 250, "width": 200}
+    write_jsonl(tmp_path / "pred" / DOCUMENT / f"{PAGE}.jsonl", [loose])
+    gt, pred = load_ground_truth(gt_dir), load_predictions(tmp_path / "pred")
+
+    default = evaluate(gt, pred, range(1, 7))
+    assert default.config.iou_threshold == 0.1
+    assert default.counts["face"].correct == 1
+
+    at_half = evaluate(gt, pred, range(1, 7), EvaluationConfig(iou_threshold=0.5))
+    assert at_half.counts["face"].correct == 0
+    (page,) = at_half.pages.values()
+    assert page.ignored == 1

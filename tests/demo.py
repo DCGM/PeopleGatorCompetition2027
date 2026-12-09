@@ -45,9 +45,10 @@ GROUND_TRUTH: list[dict[str, object]] = [
     {"id": 8, "top": 1624, "left": 646, "height": 57, "width": 309, "type": "mention"},
 ]
 
-# Example prediction: Jungmann's face with the wrong ID (5), an extra name box (IoU < 0.5,
-# so it pairs with nothing and is ignored), Kollár's face missed, Havlíček split over two
-# new IDs (102, 103), Mánes found under new ID 101.
+# Example prediction: Jungmann's face with the wrong ID (5), an extra box over Jungmann's name
+# (IoU 0.36; the better-fitting box takes that name, so the extra one pairs with nothing and
+# is ignored), Kollár's face missed, Havlíček split over two new IDs (102, 103), Mánes found
+# under new ID 101.
 PREDICTIONS: list[dict[str, object]] = [
     {"id": 1, "top": 67, "left": 163, "height": 296, "width": 190},
     {"id": 1, "top": 519, "left": 77, "height": 51, "width": 386},

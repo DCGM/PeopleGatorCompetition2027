@@ -393,7 +393,7 @@
     <h2>Evaluation protocol</h2>
     <p>
       On each page, your boxes are paired one-to-one with the ground-truth boxes. Two boxes can only be paired
-      if their IoU is at least 0.5; among those candidates, Hungarian matching picks the pairing with the
+      if their IoU is at least 0.1; among those candidates, Hungarian matching picks the pairing with the
       largest total IoU on the page.
       A pair counts only if its ID is right. For people missing from the database, your own IDs are first
       matched one-to-one to the hidden people, by how many boxes they share, so you never have to guess our IDs.
@@ -556,7 +556,7 @@
     { id: 103, top: 1627, left: 643, height: 54, width: 318 }
   ];
 
-  var IOU_THRESHOLD = 0.5;
+  var IOU_THRESHOLD = 0.1;
 
   var DB_IDS = DATABASE.map(function (p) { return p.id; });
   var PEOPLE = {};
