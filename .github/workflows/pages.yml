@@ -29,6 +29,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/pages"
           cp -r web/index.html web/img "$RUNNER_TEMP/pages/"
+          # Follows the symlink to src/peoplegator_competition/evaluation_defaults.json.
+          cp -L web/evaluation_defaults.json "$RUNNER_TEMP/pages/"
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v4

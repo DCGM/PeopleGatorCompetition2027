@@ -14,6 +14,8 @@ from scipy.optimize import linear_sum_assignment
 from peoplegator_competition.core.boxes import ScoreMatrix
 
 type IndexArray = NDArray[np.intp]
+type Threshold = float | NDArray[np.float64]
+"""One threshold, or an array of thresholds that broadcasts to the score matrix."""
 
 
 class ScoreMatrixError(ValueError):
@@ -53,9 +55,11 @@ class Matcher(Protocol):
     """Pairs rows with columns one-to-one, given their pairwise scores.
 
     Only pairs with ``score >= threshold`` (and ``score > 0``) are eligible to be matched.
+    ``threshold`` is one number, or an array that broadcasts to ``scores``, e.g. one
+    threshold per row with shape ``(n_rows, 1)``.
     """
 
-    def match(self, scores: ScoreMatrix, *, threshold: float) -> Matching: ...
+    def match(self, scores: ScoreMatrix, *, threshold: Threshold) -> Matching: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +70,7 @@ class HungarianMatcher:
     the Hungarian algorithm picks the one-to-one matching with the largest total score.
     """
 
-    def match(self, scores: ScoreMatrix, *, threshold: float) -> Matching:
+    def match(self, scores: ScoreMatrix, *, threshold: Threshold) -> Matching:
         if scores.ndim != 2:  # noqa: PLR2004 (2-D)
             raise ScoreMatrixError(scores.shape)
         n_rows, n_cols = scores.shape

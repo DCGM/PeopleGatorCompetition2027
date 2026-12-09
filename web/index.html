@@ -393,7 +393,8 @@
     <h2>Evaluation protocol</h2>
     <p>
       On each page, your boxes are paired one-to-one with the ground-truth boxes. Two boxes can only be paired
-      if their IoU is at least 0.1; among those candidates, Hungarian matching picks the pairing with the
+      if their IoU is at least <span class="iou-face">…</span> for faces and
+      <span class="iou-mention">…</span> for names; among those candidates, Hungarian matching picks the pairing with the
       largest total IoU on the page.
       A pair counts only if its ID is right. For people missing from the database, your own IDs are first
       matched one-to-one to the hidden people, by how many boxes they share, so you never have to guess our IDs.
@@ -556,7 +557,19 @@
     { id: 103, top: 1627, left: 643, height: 54, width: 318 }
   ];
 
-  var IOU_THRESHOLD = 0.1;
+  // Evaluation settings come from evaluation_defaults.json, the same file the evaluator reads.
+  var IOU_THRESHOLDS = null;   // { face: ..., mention: ... }
+  var MIN_SHARED = 1;
+  var DEFAULTS_READY = fetch('evaluation_defaults.json', { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + r.statusText); return r.json(); })
+    .then(function (d) {
+      IOU_THRESHOLDS = d.iou_threshold;
+      MIN_SHARED = d.min_shared_boxes;
+      document.querySelectorAll('.iou-face').forEach(function (e) { e.textContent = d.iou_threshold.face; });
+      document.querySelectorAll('.iou-mention').forEach(function (e) { e.textContent = d.iou_threshold.mention; });
+    });
+  // The demo's 'name' boxes are 'mention' boxes in the competition files.
+  function iouThresholdFor(type) { return IOU_THRESHOLDS[type === 'name' ? 'mention' : type]; }
 
   var DB_IDS = DATABASE.map(function (p) { return p.id; });
   var PEOPLE = {};
@@ -620,9 +633,9 @@
   }
 
   function evaluate(gt, preds) {
-    // 1. Only pairs with IoU >= IOU_THRESHOLD may be matched; among those, pair boxes one-to-one
+    // 1. Only pairs with IoU >= the threshold for the ground-truth type may be matched; among those, pair boxes one-to-one
     //    so that the total IoU on the page is as large as possible.
-    var w = gt.map(function (g) { return preds.map(function (p) { var o = iou(g, p); return o >= IOU_THRESHOLD ? o : 0; }); });
+    var w = gt.map(function (g) { return preds.map(function (p) { var o = iou(g, p); return o >= iouThresholdFor(g.type) ? o : 0; }); });
     var pairs = maxAssign(w);
     var predOf = {}, gtOf = {};
     pairs.forEach(function (pr) { predOf[pr[0]] = pr[1]; gtOf[pr[1]] = pr[0]; });
@@ -633,7 +646,8 @@
     gt.forEach(function (g) { if (!isKnown(g.id) && hiddenIds.indexOf(g.id) < 0) hiddenIds.push(g.id); });
     var shared = newIds.map(function (n) {
       return hiddenIds.map(function (h) {
-        return pairs.filter(function (pr) { return preds[pr[1]].id === n && gt[pr[0]].id === h; }).length;
+        var count = pairs.filter(function (pr) { return preds[pr[1]].id === n && gt[pr[0]].id === h; }).length;
+        return count >= MIN_SHARED ? count : 0;
       });
     });
     var idMap = {};
@@ -818,6 +832,7 @@
     }
 
     function update(fromText) {
+      if (!IOU_THRESHOLDS) return;   // settings not loaded yet
       var res = evaluate(GROUND_TRUTH, preds);
 
       clearBoxes(stage);
@@ -979,7 +994,10 @@
     });
     input.addEventListener('scroll', function () { hl.parentElement.scrollTop = input.scrollTop; hl.parentElement.scrollLeft = input.scrollLeft; });
 
-    load(EXAMPLE);
+    DEFAULTS_READY.then(function () { load(EXAMPLE); }, function (error) {
+      document.getElementById('score').textContent =
+        'The demo needs evaluation_defaults.json (' + error.message + '). Open the page through a web server.';
+    });
   })();
 
   // Underline the menu item of the section in view.

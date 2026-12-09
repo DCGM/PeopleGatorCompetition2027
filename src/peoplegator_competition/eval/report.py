@@ -101,7 +101,7 @@ class PageReport(ReportModel):
 
 
 class ConfigReport(ReportModel):
-    iou_threshold: float
+    iou_thresholds: dict[Label, float]
     min_shared: float
     label_averaging: Averaging
     pooling: Pooling
@@ -150,7 +150,7 @@ class EvaluationReport(ReportModel):
         return cls(
             f1=result.f1,
             config=ConfigReport(
-                iou_threshold=config.iou_threshold,
+                iou_thresholds=config.iou_thresholds.as_dict(),
                 min_shared=config.min_shared,
                 label_averaging=config.label_averaging,
                 pooling=config.pooling,

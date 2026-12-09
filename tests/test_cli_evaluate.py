@@ -85,13 +85,25 @@ def test_cli_options_reach_the_config(
     out = tmp_path / "report.json"
     argv = [str(gt_dir), str(pred_dir), "-m", str(public_metadata), "-o", str(out)]
     assert (
-        main([*argv, "--label-averaging", "micro", "--pooling", "page", "--iou-threshold", "0.9"])
+        main(
+            [
+                *argv,
+                "--label-averaging",
+                "micro",
+                "--pooling",
+                "page",
+                "--iou-face",
+                "0.9",
+                "--iou-mention",
+                "0.3",
+            ]
+        )
         == 0
     )
     report = EvaluationReport.model_validate_json(out.read_text())
     assert report.config.label_averaging == "micro"
     assert report.config.pooling == "page"
-    assert report.config.iou_threshold == 0.9
+    assert report.config.iou_thresholds == {"face": 0.9, "mention": 0.3}
 
 
 def test_cli_reports_data_errors(

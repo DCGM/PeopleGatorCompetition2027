@@ -25,6 +25,7 @@ from peoplegator_competition.core.metrics import (
     average_over_units,
     total,
 )
+from peoplegator_competition.eval.defaults import DEFAULTS
 from peoplegator_competition.io.dataset import (
     Annotation,
     GroundTruth,
@@ -39,11 +40,20 @@ from peoplegator_competition.io.records import (
     PredictionRecord,
 )
 
-DEFAULT_IOU_THRESHOLD = 0.1
-"""Boxes can only be paired if their IoU is at least this."""
 
-MIN_SHARED_BOXES = 1.0
-"""A new ID can only be mapped to a hidden person it shares at least this many boxes with."""
+@dataclass(frozen=True, slots=True)
+class IouThresholds:
+    """Minimum IoU for a predicted box to be paired with a ground-truth box of each type."""
+
+    face: float = DEFAULTS.iou_threshold.face
+    mention: float = DEFAULTS.iou_threshold.mention
+
+    def for_label(self, label: Label) -> float:
+        return self.face if label == "face" else self.mention
+
+    def as_dict(self) -> dict[Label, float]:
+        return {label: self.for_label(label) for label in LABELS}
+
 
 type GroundTruthBox = Annotation[GroundTruthRecord]
 type PredictedBox = Annotation[PredictionRecord]
@@ -66,9 +76,9 @@ class Pooling(StrEnum):
 class EvaluationConfig:
     """Settings of :func:`evaluate`."""
 
-    iou_threshold: float = DEFAULT_IOU_THRESHOLD
-    """Boxes can only be paired if their IoU is at least this."""
-    min_shared: float = MIN_SHARED_BOXES
+    iou_thresholds: IouThresholds = field(default_factory=IouThresholds)
+    """Boxes can only be paired if their IoU is at least the threshold of the ground-truth type."""
+    min_shared: float = DEFAULTS.min_shared_boxes
     """A new ID can only be mapped to a hidden person it shares at least this many boxes with."""
     matcher: Matcher = field(default_factory=HungarianMatcher)
     """Used for both the box matching and the identity mapping."""
@@ -184,16 +194,24 @@ def match_page(
     pred: PageAnnotations[PredictionRecord] | None,
     matcher: Matcher,
     *,
-    iou_threshold: float = DEFAULT_IOU_THRESHOLD,
+    iou_thresholds: IouThresholds | None = None,
 ) -> PageMatch:
-    """Pair the predicted boxes of one page with its ground-truth boxes."""
+    """Pair the predicted boxes of one page with its ground-truth boxes.
+
+    One joint matching over faces and mentions, so a prediction pairs with at most one box;
+    each ground-truth box only accepts predictions above the threshold for its type.
+    """
+    thresholds = iou_thresholds or IouThresholds()
     gt_boxes = gt.boxes
     pred_boxes = pred.boxes if pred is not None else ()
     scores = iou_matrix(
         as_box_array(b.record.as_tuple() for b in gt_boxes),
         as_box_array(b.record.as_tuple() for b in pred_boxes),
     )
-    matching = matcher.match(scores, threshold=iou_threshold)
+    per_row = np.array(
+        [thresholds.for_label(b.record.type) for b in gt_boxes], dtype=np.float64
+    ).reshape(-1, 1)
+    matching = matcher.match(scores, threshold=per_row)
     return PageMatch(
         page=gt.page,
         pairs=tuple(BoxPair(gt_boxes[r], pred_boxes[c], s) for r, c, s in matching.pairs()),
@@ -207,7 +225,7 @@ def map_new_identities(
     known_ids: Collection[int],
     matcher: Matcher,
     *,
-    min_shared: float = MIN_SHARED_BOXES,
+    min_shared: float = DEFAULTS.min_shared_boxes,
 ) -> dict[int, int]:
     """Match the participant's new IDs one-to-one to the hidden ground-truth people.
 
@@ -285,7 +303,7 @@ def evaluate(
     config = config or EvaluationConfig()
     known = frozenset(known_ids)
     matches = [
-        match_page(gt, predictions.get(key), config.matcher, iou_threshold=config.iou_threshold)
+        match_page(gt, predictions.get(key), config.matcher, iou_thresholds=config.iou_thresholds)
         for key, gt in ground_truth.items()
     ]
     identity_map = map_new_identities(matches, known, config.matcher, min_shared=config.min_shared)

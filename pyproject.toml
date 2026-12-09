@@ -62,6 +62,7 @@ reportUnusedCallResult = "error"
 target-version = "py312"
 line-length = 100
 src = ["src", "tests"]
+extend-exclude = [".claude"]  # Claude Code worktrees of this repository
 
 [tool.ruff.format]
 quote-style = "double"

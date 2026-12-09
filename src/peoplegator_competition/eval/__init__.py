@@ -1,12 +1,12 @@
 """Evaluation of predictions against the ground truth, with per-page, traceable results."""
 
+from peoplegator_competition.eval.defaults import DEFAULTS, EvaluationDefaults
 from peoplegator_competition.eval.evaluate import (
-    DEFAULT_IOU_THRESHOLD,
-    MIN_SHARED_BOXES,
     BoxPair,
     Decision,
     EvaluationConfig,
     EvaluationResult,
+    IouThresholds,
     PageMatch,
     PageResult,
     Pooling,
@@ -30,8 +30,7 @@ from peoplegator_competition.eval.report import (
 from peoplegator_competition.eval.run import evaluate_folders
 
 __all__ = [
-    "DEFAULT_IOU_THRESHOLD",
-    "MIN_SHARED_BOXES",
+    "DEFAULTS",
     "BoxPair",
     "BoxReport",
     "ConfigReport",
@@ -39,11 +38,13 @@ __all__ = [
     "Decision",
     "DecisionReport",
     "EvaluationConfig",
+    "EvaluationDefaults",
     "EvaluationReport",
     "EvaluationResult",
     "IdentitiesReport",
     "IdentityMapping",
     "InputsReport",
+    "IouThresholds",
     "PageMatch",
     "PageReport",
     "PageResult",

@@ -1,10 +1,18 @@
+import json
 from pathlib import Path
 
 import pytest
 
 from demo import DOCUMENT, GROUND_TRUTH, PAGE, write_jsonl
 from peoplegator_competition.core import Averaging, Counts
-from peoplegator_competition.eval import EvaluationConfig, Pooling, Status, evaluate
+from peoplegator_competition.eval import (
+    DEFAULTS,
+    EvaluationConfig,
+    IouThresholds,
+    Pooling,
+    Status,
+    evaluate,
+)
 from peoplegator_competition.io import load_ground_truth, load_identities, load_predictions
 
 
@@ -61,7 +69,7 @@ def test_iou_threshold_is_passed_to_the_matcher(gt_dir: Path, pred_dir: Path) ->
     known = [1, 2, 3, 4, 5, 6]
     # At the default 0.1, 11 of the 12 predictions pair. At 0.9 the three looser face boxes
     # (IoU 0.80-0.85) drop out too, so 4 predictions are ignored and 4 faces are missed.
-    strict = evaluate(gt, pred, known, EvaluationConfig(iou_threshold=0.9))
+    strict = evaluate(gt, pred, known, EvaluationConfig(IouThresholds(face=0.9, mention=0.9)))
     assert strict.counts == {"face": Counts(2, 0, 4), "mention": Counts(5, 1, 1)}
     (page,) = strict.pages.values()
     assert page.ignored == 4
@@ -109,10 +117,38 @@ def test_default_threshold_pairs_loose_boxes(gt_dir: Path, tmp_path: Path) -> No
     gt, pred = load_ground_truth(gt_dir), load_predictions(tmp_path / "pred")
 
     default = evaluate(gt, pred, range(1, 7))
-    assert default.config.iou_threshold == 0.1
+    assert default.config.iou_thresholds == IouThresholds(face=0.1, mention=0.1)
     assert default.counts["face"].correct == 1
 
-    at_half = evaluate(gt, pred, range(1, 7), EvaluationConfig(iou_threshold=0.5))
+    at_half = evaluate(
+        gt, pred, range(1, 7), EvaluationConfig(IouThresholds(face=0.5, mention=0.5))
+    )
     assert at_half.counts["face"].correct == 0
     (page,) = at_half.pages.values()
     assert page.ignored == 1
+
+
+def test_faces_and_mentions_have_separate_thresholds(gt_dir: Path, pred_dir: Path) -> None:
+    gt, pred = load_ground_truth(gt_dir), load_predictions(pred_dir)
+    # Strict for faces, loose for mentions: the three looser face boxes (IoU 0.80-0.85) no
+    # longer pair; mentions are as before.
+    config = EvaluationConfig(IouThresholds(face=0.9, mention=0.1))
+    result = evaluate(gt, pred, range(1, 7), config)
+    assert result.counts == {"face": Counts(2, 0, 4), "mention": Counts(5, 1, 1)}
+    # And the other way round: faces as before, every mention box (IoU 0.90-0.94) too loose.
+    config = EvaluationConfig(IouThresholds(face=0.1, mention=0.95))
+    result = evaluate(gt, pred, range(1, 7), config)
+    assert result.counts == {"face": Counts(4, 1, 2), "mention": Counts(0, 0, 6)}
+
+
+def test_defaults_come_from_the_json_file() -> None:
+    text = (
+        Path(__file__).parents[1] / "src/peoplegator_competition/evaluation_defaults.json"
+    ).read_text()
+    data = json.loads(text)
+    assert DEFAULTS.iou_threshold.face == data["iou_threshold"]["face"]
+    assert DEFAULTS.iou_threshold.mention == data["iou_threshold"]["mention"]
+    assert IouThresholds() == IouThresholds(
+        face=data["iou_threshold"]["face"], mention=data["iou_threshold"]["mention"]
+    )
+    assert EvaluationConfig().min_shared == data["min_shared_boxes"]

@@ -13,6 +13,7 @@ from peoplegator_competition.core.matching import (
     Matcher,
     Matching,
     ScoreMatrixError,
+    Threshold,
 )
 from peoplegator_competition.core.metrics import (
     Averaging,
@@ -32,6 +33,7 @@ __all__ = [
     "Matching",
     "ScoreMatrix",
     "ScoreMatrixError",
+    "Threshold",
     "as_box_array",
     "average_f1",
     "average_over_units",

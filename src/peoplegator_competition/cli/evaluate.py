@@ -9,12 +9,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from peoplegator_competition.core.metrics import Averaging
-from peoplegator_competition.eval.evaluate import (
-    DEFAULT_IOU_THRESHOLD,
-    MIN_SHARED_BOXES,
-    EvaluationConfig,
-    Pooling,
-)
+from peoplegator_competition.eval.defaults import DEFAULTS, DEFAULTS_FILE
+from peoplegator_competition.eval.evaluate import EvaluationConfig, IouThresholds, Pooling
 from peoplegator_competition.eval.report import EvaluationReport
 from peoplegator_competition.eval.run import evaluate_folders
 from peoplegator_competition.io.dataset import DataFormatError
@@ -46,8 +42,24 @@ def build_parser() -> argparse.ArgumentParser:
     _ = parser.add_argument(
         "-o", "--output", type=Path, help="write the full report as JSON to this file"
     )
-    _ = parser.add_argument("--iou-threshold", type=float, default=DEFAULT_IOU_THRESHOLD)
-    _ = parser.add_argument("--min-shared", type=float, default=MIN_SHARED_BOXES)
+    _ = parser.add_argument(
+        "--iou-face",
+        type=float,
+        default=DEFAULTS.iou_threshold.face,
+        help=f"minimum IoU to pair with a face box (default from {DEFAULTS_FILE}: %(default)s)",
+    )
+    _ = parser.add_argument(
+        "--iou-mention",
+        type=float,
+        default=DEFAULTS.iou_threshold.mention,
+        help=f"minimum IoU to pair with a mention box (default from {DEFAULTS_FILE}: %(default)s)",
+    )
+    _ = parser.add_argument(
+        "--min-shared",
+        type=float,
+        default=DEFAULTS.min_shared_boxes,
+        help="boxes a new ID must share with a hidden person to be mapped (default: %(default)s)",
+    )
     _ = parser.add_argument(
         "--label-averaging",
         type=Averaging,
@@ -70,7 +82,7 @@ def summary(report: EvaluationReport) -> str:
     config = report.config
     settings = (
         f"labels: {config.label_averaging}, pooling: {config.pooling}, "
-        f"IoU >= {config.iou_threshold}"
+        f"IoU >= {config.iou_thresholds['face']} face, {config.iou_thresholds['mention']} mention"
     )
     lines = [
         f"F1 = {report.f1:.4f}  ({settings})",
@@ -100,7 +112,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     metadata: Path | None = args.metadata
     output: Path | None = args.output
     config = EvaluationConfig(
-        iou_threshold=float(args.iou_threshold),
+        iou_thresholds=IouThresholds(face=float(args.iou_face), mention=float(args.iou_mention)),
         min_shared=float(args.min_shared),
         label_averaging=Averaging(args.label_averaging),
         pooling=Pooling(args.pooling),
