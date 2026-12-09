@@ -16,6 +16,7 @@ from peoplegator_competition.eval.run import evaluate_folders
 from peoplegator_competition.io.dataset import DataFormatError
 
 EXIT_DATA_ERROR = 2
+EXIT_OUTPUT_ERROR = 3
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -126,8 +127,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     _ = sys.stdout.write(summary(report) + "\n")
     if output is not None:
-        output.parent.mkdir(parents=True, exist_ok=True)
-        _ = output.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        try:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            _ = output.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        except OSError as error:
+            _ = sys.stderr.write(f"error: cannot write the report to {output}: {error.strerror}\n")
+            return EXIT_OUTPUT_ERROR
         _ = sys.stdout.write(f"report written to {output}\n")
     return 0
 

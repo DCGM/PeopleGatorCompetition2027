@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from demo import DOCUMENT, PAGE, write_jsonl
-from peoplegator_competition.cli.evaluate import EXIT_DATA_ERROR, main
+from peoplegator_competition.cli.evaluate import EXIT_DATA_ERROR, EXIT_OUTPUT_ERROR, main
 from peoplegator_competition.eval import EvaluationReport, Status, evaluate_folders
 from peoplegator_competition.io import DataFormatError, MissingFileError
 
@@ -111,3 +111,17 @@ def test_cli_reports_data_errors(
 ) -> None:
     assert main([str(gt_dir), str(pred_dir)]) == EXIT_DATA_ERROR
     assert "no known identities" in capsys.readouterr().err
+
+
+def test_cli_reports_an_unwritable_output(
+    gt_dir: Path,
+    pred_dir: Path,
+    public_metadata: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    blocker = tmp_path / "not-a-folder"
+    _ = blocker.write_text("")
+    argv = [str(gt_dir), str(pred_dir), "-m", str(public_metadata), "-o", str(blocker / "r.json")]
+    assert main(argv) == EXIT_OUTPUT_ERROR
+    assert "cannot write the report" in capsys.readouterr().err

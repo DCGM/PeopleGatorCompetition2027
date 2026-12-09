@@ -28,6 +28,21 @@ for mapping a new ID to a hidden person. The evaluator and the website demo both
 From Python: `peoplegator_competition.eval.evaluate_folders(...)` returns the same report as a
 Pydantic `EvaluationReport`.
 
+## Docker
+
+The `Dockerfile` builds a runtime with uv (locked dependencies, no dev tools) on a slim
+Python 3.13 image. It has no entrypoint: `peoplegator-evaluate` and `python3` with the package
+installed are on `PATH`, so platforms such as Codabench can run their own command.
+
+```sh
+docker build -t peoplegator-eval:0.1.0 .
+docker run --rm -v "$PWD/data:/data" peoplegator-eval:0.1.0 \
+    peoplegator-evaluate /data/gt /data/pred -m /data/public/metadata.jsonl -o /data/report.json
+```
+
+With rootful Docker add `--user "$(id -u):$(id -g)"` so the report is owned by you; with
+rootless Docker leave it out (container root already maps to your user).
+
 ## Development
 
 The Python package lives in `src/peoplegator_competition` and is managed with [uv](https://docs.astral.sh/uv/).
