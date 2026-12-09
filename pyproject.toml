@@ -9,7 +9,14 @@ authors = [
     { name = "Michal Hradiš" },
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+    "pydantic>=2.14.4",
+    "scipy>=1.18.1",
+]
+
+[project.scripts]
+peoplegator-evaluate = "peoplegator_competition.cli.evaluate:main"
 
 [project.urls]
 Homepage = "https://dcgm.github.io/PeopleGatorCompetition2027/"
@@ -20,6 +27,7 @@ dev = [
     "pyright>=1.1.390",
     "pytest>=8.3",
     "ruff>=0.8",
+    "scipy-stubs>=1.18.1.1",
 ]
 
 [build-system]
@@ -35,6 +43,7 @@ include = ["src", "tests"]
 pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"
+extraPaths = ["tests"]
 typeCheckingMode = "strict"
 reportMissingTypeStubs = "error"
 reportUnnecessaryTypeIgnoreComment = "error"
@@ -73,6 +82,7 @@ ignore = [
     "S101",    # assert is how pytest works
     "PLR2004", # magic values are fine in tests
     "INP001",  # tests are not a package
+    "RUF001",  # real names and descriptions contain en dashes
 ]
 
 [tool.ruff.lint.flake8-type-checking]
@@ -84,3 +94,4 @@ known-first-party = ["peoplegator_competition"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
+pythonpath = ["tests"]

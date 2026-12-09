@@ -1,0 +1,102 @@
+from pathlib import Path
+
+import pytest
+
+from demo import DOCUMENT, GROUND_TRUTH, PAGE, write_jsonl
+from peoplegator_competition.core import Averaging, Counts
+from peoplegator_competition.eval import EvaluationConfig, Pooling, Status, evaluate
+from peoplegator_competition.io import load_ground_truth, load_identities, load_predictions
+
+
+def test_website_example(gt_dir: Path, pred_dir: Path, public_metadata: Path) -> None:
+    """The numbers shown by the demo on the competition website."""
+    gt, pred = load_ground_truth(gt_dir), load_predictions(pred_dir)
+    known = load_identities(public_metadata).keys()
+    result = evaluate(gt, pred, known)
+
+    assert result.counts == {"face": Counts(4, 1, 2), "mention": Counts(5, 1, 1)}
+    assert result.f1 == pytest.approx(0.78, abs=0.005)
+    micro = evaluate(gt, pred, known, EvaluationConfig(label_averaging=Averaging.MICRO))
+    assert micro.f1 == pytest.approx(18 / 23)
+    assert result.identity_map == {101: 7, 102: 8}
+
+    (page,) = result.pages.values()
+    assert page.ignored == 1
+    ignored = next(d for d in page.decisions if d.status is Status.IGNORED)
+    assert ignored.pred is not None
+    assert ignored.pred.source.line == 5
+    wrong = [d for d in page.decisions if d.status is Status.WRONG_ID]
+    assert sorted((d.pred.record.id, d.gt.record.id) for d in wrong if d.pred and d.gt) == [
+        (5, 3),
+        (103, 8),
+    ]
+
+
+def test_missing_prediction_file_counts_everything_as_missed(gt_dir: Path, tmp_path: Path) -> None:
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    result = evaluate(load_ground_truth(gt_dir), load_predictions(empty), [1, 2, 3, 4, 5, 6])
+    assert result.counts == {"face": Counts(0, 0, 6), "mention": Counts(0, 0, 6)}
+    assert result.f1 == 0.0
+
+
+def test_perfect_prediction(gt_dir: Path, tmp_path: Path) -> None:
+    # The ground truth as a submission, with the hidden people 7 and 8 under new IDs.
+    new_ids: dict[object, object] = {7: 107, 8: 108}
+    rows: list[dict[str, object]] = []
+    for row in GROUND_TRUTH:
+        pred = {k: v for k, v in row.items() if k != "type"}
+        pred["id"] = new_ids.get(pred["id"], pred["id"])
+        rows.append(pred)
+    write_jsonl(tmp_path / "pred" / DOCUMENT / f"{PAGE}.jsonl", rows)
+    result = evaluate(
+        load_ground_truth(gt_dir), load_predictions(tmp_path / "pred"), [1, 2, 3, 4, 5, 6]
+    )
+    assert result.f1 == 1.0
+    assert result.identity_map == {107: 7, 108: 8}
+
+
+def test_iou_threshold_is_passed_to_the_matcher(gt_dir: Path, pred_dir: Path) -> None:
+    gt, pred = load_ground_truth(gt_dir), load_predictions(pred_dir)
+    known = [1, 2, 3, 4, 5, 6]
+    # At the default 0.5, 11 of the 12 predictions pair. At 0.9 the three looser face boxes
+    # (IoU 0.80-0.85) drop out too, so 4 predictions are ignored and 4 faces are missed.
+    strict = evaluate(gt, pred, known, EvaluationConfig(iou_threshold=0.9))
+    assert strict.counts == {"face": Counts(2, 0, 4), "mention": Counts(5, 1, 1)}
+    (page,) = strict.pages.values()
+    assert page.ignored == 4
+
+
+def test_pooling_over_dataset_documents_and_pages(gt_dir: Path, pred_dir: Path) -> None:
+    # Document 1: the demo page, plus a one-face page predicted perfectly.
+    # Document 2: a one-mention page that is missed.
+    page_2 = "11111111-1111-4111-8111-111111111111"
+    doc_2, page_3 = "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"
+    face = {"id": 1, "top": 0, "left": 0, "height": 100, "width": 100}
+    mention = {"id": 3, "top": 200, "left": 0, "height": 20, "width": 200}
+    write_jsonl(gt_dir / DOCUMENT / f"{page_2}.jsonl", [face | {"type": "face"}])
+    write_jsonl(gt_dir / doc_2 / f"{page_3}.jsonl", [mention | {"type": "mention"}])
+    write_jsonl(pred_dir / DOCUMENT / f"{page_2}.jsonl", [face])
+
+    gt, pred = load_ground_truth(gt_dir), load_predictions(pred_dir)
+
+    def f1(pooling: Pooling) -> float:
+        config = EvaluationConfig(label_averaging=Averaging.MICRO, pooling=pooling)
+        return evaluate(gt, pred, range(1, 7), config).f1
+
+    page_1_f1, page_2_f1, page_3_f1 = 18 / 23, 1.0, 0.0
+    # Dataset: pool all boxes. Correct 9 + 1, wrong 2, missed 3 + 1.
+    assert f1(Pooling.DATASET) == pytest.approx(20 / 26)
+    # Documents: document 1 pools pages 1 and 2 (20 / 25), document 2 scores 0.
+    assert f1(Pooling.DOCUMENT) == pytest.approx((20 / 25 + 0.0) / 2)
+    # Pages: every page weighs the same.
+    assert f1(Pooling.PAGE) == pytest.approx((page_1_f1 + page_2_f1 + page_3_f1) / 3)
+
+
+def test_default_config_averages_labels_macro_over_the_dataset(
+    gt_dir: Path, pred_dir: Path
+) -> None:
+    result = evaluate(load_ground_truth(gt_dir), load_predictions(pred_dir), range(1, 7))
+    assert result.config.label_averaging is Averaging.MACRO
+    assert result.config.pooling is Pooling.DATASET
+    assert result.f1 == pytest.approx((8 / 11 + 10 / 12) / 2)
