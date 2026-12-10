@@ -287,17 +287,22 @@
   table.results .ok { color: var(--ok); }
   table.results .ign { color: var(--muted); }
   table.results .bad { color: var(--bad); }
+  /* The number and its edit box share exactly the same box (font, line, padding, border), so
+     opening the editor changes only the look, never the size. The negative margin keeps the
+     digits where plain text would sit. */
+  .id-edit, .id-input {
+    display: inline-block; box-sizing: content-box; vertical-align: middle;
+    height: 1.4em; padding: 0 2px; margin: 0 -3px; border: 1px solid transparent; border-radius: 3px;
+    font: inherit; line-height: 1.4; font-variant-numeric: tabular-nums; color: inherit;
+  }
   .id-edit {
-    cursor: text; padding: 0 3px; margin: 0 -3px; border-radius: 3px;
+    cursor: text;
     text-decoration: underline dotted var(--muted); text-underline-offset: 3px;
   }
-  .id-edit:hover, .id-edit:focus-visible { background: var(--code-bg); text-decoration-color: var(--fg); }
-  .id-input {
-    font: inherit; font-variant-numeric: tabular-nums; width: auto; padding: 0 3px; margin: -1px 0;
-    color: var(--fg); background: var(--field); border: 1px solid var(--accent); border-radius: 3px;
-  }
-  .id-input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
-  .id-input.invalid { border-color: var(--bad); outline-color: var(--bad); }
+  .id-edit:hover, .id-edit:focus-visible { background: var(--code-bg); text-decoration-color: var(--fg); outline: none; }
+  .id-edit:focus-visible { border-color: var(--accent); }
+  .id-input { background: var(--field); border-color: var(--accent); outline: none; }
+  .id-input.invalid { border-color: var(--bad); }
 
   @media (max-width: 760px) {
     .task-grid, .demo-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -979,7 +984,9 @@
         box.inputMode = 'numeric';
         box.value = String(p.id);
         box.setAttribute('aria-label', 'New ID');
-        box.size = Math.max(3, String(p.id).length + 1);
+        // Hug the digits: as wide as the text, measured in digit widths (tabular numbers).
+        function fit() { box.style.width = Math.max(1, box.value.length) + 'ch'; }
+        fit();
         var done = false;
         function close(apply) {
           if (done) return;
@@ -1001,7 +1008,7 @@
           if (ev.key === 'Enter') { ev.preventDefault(); close(true); }
           else if (ev.key === 'Escape') { ev.preventDefault(); close(false); }
         });
-        box.addEventListener('input', function () { box.classList.remove('invalid'); });
+        box.addEventListener('input', function () { box.classList.remove('invalid'); fit(); });
         box.addEventListener('blur', function () { if (!done && !box.classList.contains('invalid')) close(true); else if (!done) close(false); });
         label.replaceWith(box);
         box.focus();
